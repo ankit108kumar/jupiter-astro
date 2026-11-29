@@ -6662,10 +6662,10 @@ async function renderKundaliComponent(
         <p>${esc(subtitle)}</p>
       </div>
       <div class="chips">
-        <span class="chip"><span>Lagna</span><span id="${prefix}-jaLagnaChip">${SIGNS[kData.ascSign][0]}</span></span>
-        <span class="chip"><span>Rashi</span><span id="${prefix}-jaRashiChip">${SIGNS[kData.moonSign][0]}</span></span>
-        <span class="chip"><span>Nakshatra</span><span id="${prefix}-jaNakChip">${NAK[nk.i][0]} (Pada ${nk.pada})</span></span>
-        <span class="chip"><span>Dasha</span><b id="${prefix}-dashaChipValue">${dNow}</b></span>
+        <span class="chip"><span class="chip-label">Lagna</span><span class="chip-value" id="${prefix}-jaLagnaChip">${SIGNS[kData.ascSign][0]}</span></span>
+        <span class="chip"><span class="chip-label">Rashi</span><span class="chip-value" id="${prefix}-jaRashiChip">${SIGNS[kData.moonSign][0]}</span></span>
+        <span class="chip"><span class="chip-label">Nakshatra</span><span class="chip-value" id="${prefix}-jaNakChip">${NAK[nk.i][0]} (Pada ${nk.pada})</span></span>
+        <span class="chip"><span class="chip-label">Dasha</span><span class="chip-value" id="${prefix}-dashaChipValue">${dNow}</span></span>
       
 </div>
 <nav class="tabs" role="tablist">
