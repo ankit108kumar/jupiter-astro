@@ -1705,7 +1705,8 @@ input:focus-visible { border-color: var(--saffron); }
 .who p { margin: 0; color: var(--muted); font-size: .88rem; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .chip { display: inline-flex; gap: 6px; align-items: baseline; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px 10px; font-size: .82rem; }
-.chip span { color: var(--saffron); font-size: .7rem; text-transform: uppercase; font-weight: 600; }
+.chip-label { color: var(--ink); font-size: .7rem; text-transform: uppercase; font-weight: 600; }
+.chip-value { color: var(--saffron); font-size: inherit; font-weight: 700; }
 .chip.alert { background: var(--bad-soft); border-color: var(--bad); }
 
 .tabs { display: flex; gap: 6px; overflow-x: auto; margin-top: 12px; scrollbar-width: none; }
