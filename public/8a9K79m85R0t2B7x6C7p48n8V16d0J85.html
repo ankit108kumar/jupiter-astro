@@ -6263,12 +6263,12 @@ function getJupiterTransitTimelineRegistry() {
         event.stopPropagation();
         const search = toggle.closest("[data-ja-lk-reverse-search]");
         const input = search.querySelector("[data-ja-lk-reverse-search-input]");
+        if (input) input.focus();
         if (input && !input.value.trim()) {
           const menu = search.querySelector("[data-ja-lk-reverse-search-menu]");
           if (menu && !menu.hidden) closeReverseSearchMenu(search);
           else renderReverseSearchMenu(search, "recent");
-          if (input) input.focus();
-        } else if (input) input.focus();
+        }
         return;
       }
       const search = event.target.closest && event.target.closest("[data-ja-lk-reverse-search]");
