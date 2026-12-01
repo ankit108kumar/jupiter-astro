@@ -6543,13 +6543,21 @@ function getJupiterTransitTimelineRegistry() {
     if (select) select.addEventListener("change", () => update(parseInt(select.value, 10)));
     if (prev) prev.addEventListener("click", () => {
       const filtered = window.JALkReverseSearch && window.JALkReverseSearch.isActive(root);
-      const adjacent = filtered ? window.JALkReverseSearch.getAdjacentYear(root, -1) : null;
-      update(adjacent != null ? adjacent : (parseInt(select && select.value, 10) || 1) - 1);
+      if (filtered) {
+        const adjacent = window.JALkReverseSearch.getAdjacentYear(root, -1);
+        if (adjacent != null) update(adjacent);
+        return;
+      }
+      update((parseInt(select && select.value, 10) || 1) - 1);
     });
     if (next) next.addEventListener("click", () => {
       const filtered = window.JALkReverseSearch && window.JALkReverseSearch.isActive(root);
-      const adjacent = filtered ? window.JALkReverseSearch.getAdjacentYear(root, 1) : null;
-      update(adjacent != null ? adjacent : (parseInt(select && select.value, 10) || 1) + 1);
+      if (filtered) {
+        const adjacent = window.JALkReverseSearch.getAdjacentYear(root, 1);
+        if (adjacent != null) update(adjacent);
+        return;
+      }
+      update((parseInt(select && select.value, 10) || 1) + 1);
     });
     if (current) current.addEventListener("click", () => {
       const filtered = window.JALkReverseSearch && window.JALkReverseSearch.isActive(root);
