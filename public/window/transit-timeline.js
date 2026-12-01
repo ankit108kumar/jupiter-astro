@@ -349,7 +349,7 @@
         '" style="color:' + escapeTableText(item.color || "var(--jtt-ink)") + '" title="' +
         escapeTableText(item.name) + '">' +
         escapeTableText(abbreviations[item.name] || item.name.slice(0, 2)) +
-        (showDegrees ? degreeSuperscript(item.degree) : '') + markers + '</span>';
+        (showDegrees && sourceKey === "sign" ? degreeSuperscript(item.degree) : '') + markers + '</span>';
     }).join('<span class="jtt-match-separator">, </span>') + '</div>';
   }
 
