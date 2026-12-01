@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="/css/detailed-dasha-overview.css">
 <link rel="stylesheet" href="/css/lal-kitab-popup.css?v=20261128-4">
 <script src="/window/lal-kitab-analysis.js?v=20261128-3" defer></script>
+<script src="/window/lal-kitab-reverse-search.js?v=20261201-1" defer></script>
 <script>
 /* Load Lal Kitab fundamental placement classifications for the compact popup table. */
 window.JA_LK_FUNDAMENTAL_RULES_PROMISE = window.JA_LK_FUNDAMENTAL_RULES_PROMISE || fetch('/data/lal-kitab-fundamental-rules.json', { cache: 'force-cache' })
@@ -5778,6 +5779,7 @@ const activeYear = (typeof window.trSelectedLkYear === 'number' && window.trSele
             <div class="chart-dd ja-lk-reverse-search" data-ja-lk-reverse-search>
               <div class="ja-lk-reverse-search-field">
                 <svg class="ja-lk-reverse-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg>
+                <span class="ja-lk-reverse-search-chips" data-ja-lk-reverse-search-chips></span>
                 <input type="text" class="ja-lk-reverse-search-input" data-ja-lk-reverse-search-input
                   placeholder="Search placements…" autocomplete="off" spellcheck="false"
                   role="combobox" aria-label="Search planetary placements"
@@ -6535,9 +6537,21 @@ function getJupiterTransitTimelineRegistry() {
       render(context);
     };
     if (select) select.addEventListener("change", () => update(parseInt(select.value, 10)));
-    if (prev) prev.addEventListener("click", () => update((parseInt(select && select.value, 10) || 1) - 1));
-    if (next) next.addEventListener("click", () => update((parseInt(select && select.value, 10) || 1) + 1));
-    if (current) current.addEventListener("click", () => update(null));
+    if (prev) prev.addEventListener("click", () => {
+      const filtered = window.JALkReverseSearch && window.JALkReverseSearch.isActive(root);
+      const adjacent = filtered ? window.JALkReverseSearch.getAdjacentYear(root, -1) : null;
+      update(adjacent != null ? adjacent : (parseInt(select && select.value, 10) || 1) - 1);
+    });
+    if (next) next.addEventListener("click", () => {
+      const filtered = window.JALkReverseSearch && window.JALkReverseSearch.isActive(root);
+      const adjacent = filtered ? window.JALkReverseSearch.getAdjacentYear(root, 1) : null;
+      update(adjacent != null ? adjacent : (parseInt(select && select.value, 10) || 1) + 1);
+    });
+    if (current) current.addEventListener("click", () => {
+      const filtered = window.JALkReverseSearch && window.JALkReverseSearch.isActive(root);
+      const nearest = filtered ? window.JALkReverseSearch.getNearestYear(root) : null;
+      update(nearest != null ? nearest : null);
+    });
   }
 
   function render(context) {
@@ -6546,6 +6560,38 @@ function getJupiterTransitTimelineRegistry() {
     const root = overlay.querySelector(".ja-lk-popup-content");
     root.innerHTML = RenderTabs.lalkitab(context.kData, popupPrefix, Date.now(), true);
     bindYearControls(context, popupPrefix);
+    if (window.JALkReverseSearch && context.kData && context.kData.pos1) {
+      const k = context.kData;
+      const birthDate = new Date(k.input.y, k.input.m - 1, k.input.d, k.input.hh || 0, k.input.mm || 0);
+      const now = new Date();
+      let runningYear = now.getFullYear() - birthDate.getFullYear();
+      if (now.getMonth() < birthDate.getMonth() ||
+          (now.getMonth() === birthDate.getMonth() && now.getDate() < birthDate.getDate())) runningYear--;
+      runningYear = Math.max(1, Math.min(120, runningYear + 1));
+      const search = root.querySelector("[data-ja-lk-reverse-search]");
+      const select = root.querySelector("#" + popupPrefix + "-lkYearSelect");
+      const prev = root.querySelector("#" + popupPrefix + "-lkPrevYr");
+      const next = root.querySelector("#" + popupPrefix + "-lkNextYr");
+      const current = root.querySelector("#" + popupPrefix + "-lkNowYr");
+      const natalHouses = {};
+      PL.forEach(([planet]) => { natalHouses[planet] = houseFrom(k.pos1[planet], k.ascSign); });
+      window.JALkReverseSearch.mount({
+        root, search, select, prev, next, current,
+        profile: { birth: k.input, ascSign: k.ascSign, prefix: context.prefix },
+        natalHouses, matrix: window.LK_VARSHPHAL_MATRIX,
+        planets: PL.map(([planet]) => planet),
+        runningYear,
+        selectedYear: window.trSelectedLkYear || runningYear,
+        onSelect: year => {
+          window.trSelectedLkYear = year;
+          window.dispatchEvent(new CustomEvent("ja-lk-year-changed", {
+            detail: { prefix: context.prefix, year, source: "reverse-search" }
+          }));
+          if (typeof context.syncLkYear === "function") context.syncLkYear();
+          render(context);
+        }
+      });
+    }
     if (window.JALalKitabAnalysis && context.kData && context.kData.pos1) {
       const k = context.kData;
       const birthDate = new Date(k.input.y, k.input.m - 1, k.input.d, k.input.hh || 0, k.input.mm || 0);
