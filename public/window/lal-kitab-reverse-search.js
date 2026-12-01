@@ -306,7 +306,7 @@
       }
       if (state.prev) state.prev.dataset.jaLkReverseActive = "true";
       if (state.next) state.next.dataset.jaLkReverseActive = "true";
-      if (input && document.activeElement === input) showResults(state);
+      if (input && document.activeElement === input && !input.value.trim()) showResults(state);
     } else {
       if (select) {
         const selected = Number(state.selectedYear) || state.runningYear;
