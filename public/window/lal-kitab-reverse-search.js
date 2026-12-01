@@ -466,7 +466,7 @@
           event.key === "Tab" || (event.key === " " && completeCondition);
 
         if (separator && pending) {
-          event.preventDefault();
+          if (event.key !== "Tab") event.preventDefault();
           applyQuery(state, pending);
           return;
         }
