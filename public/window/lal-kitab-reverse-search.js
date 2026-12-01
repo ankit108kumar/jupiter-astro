@@ -476,10 +476,11 @@
       const caret = search.querySelector("[data-ja-lk-reverse-search-toggle]");
       if (caret) caret.addEventListener("click", event => {
         event.preventDefault();
+        const menu = search.querySelector("[data-ja-lk-reverse-search-menu]");
+        const wasOpen = !!(menu && !menu.hidden);
         input.focus();
         if (!input.value.trim() && !state.filters.length) {
-          const menu = search.querySelector("[data-ja-lk-reverse-search-menu]");
-          if (menu && !menu.hidden) closeMenu(state);
+          if (wasOpen) closeMenu(state);
           else showSuggestions(state, "recent");
         } else if (state.filters.length) showResults(state);
       });
