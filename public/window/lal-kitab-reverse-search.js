@@ -262,7 +262,7 @@
 
   function showResults(state) {
     if (!state.filters.length) return;
-    const rows = state.matches.slice(0, 60).map(year => addMenuButton(
+    const rows = state.matches.map(year => addMenuButton(
       "Year " + year + " · Age " + (year - 1) + "–" + year,
       () => {
         state.selectedYear = year;
