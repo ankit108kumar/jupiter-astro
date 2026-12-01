@@ -5775,6 +5775,20 @@ const activeYear = (typeof window.trSelectedLkYear === 'number' && window.trSele
               <button type="button" class="sav-toggle-btn ${activeYear === currentRunningYear ? 'active' : ''}" id="${prefix}-lkNowYr" title="Reset to Current Running Year">Current Year</button>
               <button type="button" class="btn ghost" id="${prefix}-lkNextYr">Next Year ›</button>
             </div>
+            <div class="chart-dd ja-lk-reverse-search" data-ja-lk-reverse-search>
+              <div class="ja-lk-reverse-search-field">
+                <svg class="ja-lk-reverse-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"></circle><path d="m16 16 4.2 4.2"></path></svg>
+                <input type="text" class="ja-lk-reverse-search-input" data-ja-lk-reverse-search-input
+                  placeholder="Search placements…" autocomplete="off" spellcheck="false"
+                  role="combobox" aria-label="Search planetary placements"
+                  aria-autocomplete="list" aria-expanded="false"
+                  aria-controls="jaLkReverseSearchMenu">
+                <button type="button" class="ja-lk-reverse-search-caret" data-ja-lk-reverse-search-toggle
+                  aria-label="Show recent searches" aria-expanded="false">▾</button>
+              </div>
+              <div class="chart-dd-menu ja-lk-reverse-search-menu" id="jaLkReverseSearchMenu"
+                data-ja-lk-reverse-search-menu role="listbox" hidden></div>
+            </div>
           </div>
           <div class="ja-lk-period">Period: <b>${dateRangeStr}</b></div>
         </div>
@@ -6162,6 +6176,116 @@ function getJupiterTransitTimelineRegistry() {
       syncChartSelector();
     });
     overlay.addEventListener("click", handleExportClick);
+
+    // Compact Varshphal reverse-search UI. Presets will be supplied separately.
+    const reverseSearchRecentKey = "ja-lk-reverse-search-recent-v1";
+    const getReverseSearchRecent = () => {
+      try {
+        const value = JSON.parse(localStorage.getItem(reverseSearchRecentKey) || "[]");
+        return Array.isArray(value) ? value.filter(item => typeof item === "string").slice(0, 8) : [];
+      } catch (_) { return []; }
+    };
+    const saveReverseSearchRecent = value => {
+      const clean = String(value || "").trim().replace(/\\s+/g, " ");
+      if (!clean) return;
+      const next = [clean, ...getReverseSearchRecent().filter(item => item.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
+      try { localStorage.setItem(reverseSearchRecentKey, JSON.stringify(next)); } catch (_) {}
+    };
+    const closeReverseSearchMenu = search => {
+      if (!search) return;
+      const menu = search.querySelector("[data-ja-lk-reverse-search-menu]");
+      const input = search.querySelector("[data-ja-lk-reverse-search-input]");
+      const caret = search.querySelector("[data-ja-lk-reverse-search-toggle]");
+      if (menu) { menu.hidden = true; menu.innerHTML = ""; }
+      if (input) input.setAttribute("aria-expanded", "false");
+      if (caret) caret.setAttribute("aria-expanded", "false");
+    };
+    const renderReverseSearchMenu = (search, mode) => {
+      const input = search.querySelector("[data-ja-lk-reverse-search-input]");
+      const menu = search.querySelector("[data-ja-lk-reverse-search-menu]");
+      const caret = search.querySelector("[data-ja-lk-reverse-search-toggle]");
+      if (!input || !menu) return;
+      const query = input.value.trim().toLowerCase();
+      let items = [];
+      let heading = "";
+      if (!query && mode === "recent") {
+        items = getReverseSearchRecent();
+        heading = "Recent searches";
+      } else if (query) {
+        const presets = Array.isArray(window.JA_LK_REVERSE_SEARCH_PRESETS) ? window.JA_LK_REVERSE_SEARCH_PRESETS : [];
+        items = presets.filter(item => String(item).toLowerCase().includes(query)).slice(0, 12);
+        heading = "Suggested combinations";
+      }
+      if (!items.length) {
+        closeReverseSearchMenu(search);
+        return;
+      }
+      menu.innerHTML = "";
+      const group = document.createElement("div");
+      group.className = "chart-dd-group";
+      group.textContent = heading;
+      menu.appendChild(group);
+      items.forEach(value => {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "chart-dd-option";
+        option.setAttribute("role", "option");
+        option.textContent = String(value);
+        option.addEventListener("click", event => {
+          event.preventDefault();
+          input.value = String(value);
+          saveReverseSearchRecent(value);
+          closeReverseSearchMenu(search);
+          input.focus();
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        menu.appendChild(option);
+      });
+      menu.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      if (caret) caret.setAttribute("aria-expanded", "true");
+    };
+    overlay.addEventListener("focusin", event => {
+      const input = event.target.closest && event.target.closest("[data-ja-lk-reverse-search-input]");
+      if (input && !input.value.trim()) renderReverseSearchMenu(input.closest("[data-ja-lk-reverse-search]"), "recent");
+    });
+    overlay.addEventListener("input", event => {
+      const input = event.target.closest && event.target.closest("[data-ja-lk-reverse-search-input]");
+      if (!input) return;
+      const search = input.closest("[data-ja-lk-reverse-search]");
+      if (input.value.trim()) renderReverseSearchMenu(search, "filtered");
+      else closeReverseSearchMenu(search);
+    });
+    overlay.addEventListener("click", event => {
+      const toggle = event.target.closest && event.target.closest("[data-ja-lk-reverse-search-toggle]");
+      if (toggle) {
+        event.preventDefault();
+        event.stopPropagation();
+        const search = toggle.closest("[data-ja-lk-reverse-search]");
+        const input = search.querySelector("[data-ja-lk-reverse-search-input]");
+        if (input && !input.value.trim()) {
+          const menu = search.querySelector("[data-ja-lk-reverse-search-menu]");
+          if (menu && !menu.hidden) closeReverseSearchMenu(search);
+          else renderReverseSearchMenu(search, "recent");
+          if (input) input.focus();
+        } else if (input) input.focus();
+        return;
+      }
+      const search = event.target.closest && event.target.closest("[data-ja-lk-reverse-search]");
+      if (!search) overlay.querySelectorAll("[data-ja-lk-reverse-search]").forEach(closeReverseSearchMenu);
+    });
+    overlay.addEventListener("keydown", event => {
+      const input = event.target.closest && event.target.closest("[data-ja-lk-reverse-search-input]");
+      if (!input) return;
+      const search = input.closest("[data-ja-lk-reverse-search]");
+      if (event.key === "Escape") {
+        closeReverseSearchMenu(search);
+      } else if (event.key === "Enter") {
+        const value = input.value.trim();
+        if (value) saveReverseSearchRecent(value);
+        closeReverseSearchMenu(search);
+      }
+    });
     enableDragging();
     document.body.appendChild(overlay);
 
