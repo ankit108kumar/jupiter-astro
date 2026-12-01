@@ -6186,7 +6186,7 @@ function getJupiterTransitTimelineRegistry() {
       } catch (_) { return []; }
     };
     const saveReverseSearchRecent = value => {
-      const clean = String(value || "").trim().replace(/\\s+/g, " ");
+      const clean = String(value || "").trim().replace(/\s+/g, " ");
       if (!clean) return;
       const next = [clean, ...getReverseSearchRecent().filter(item => item.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
       try { localStorage.setItem(reverseSearchRecentKey, JSON.stringify(next)); } catch (_) {}
