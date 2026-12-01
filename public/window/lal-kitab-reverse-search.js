@@ -24,6 +24,7 @@
     Jupiter: "Ju", Venus: "Ve", Saturn: "Sa", Rahu: "Ra", Ketu: "Ke"
   };
   const states = new Map();
+  let outsideListenerBound = false;
 
   function hash(value) {
     let h = 2166136261;
@@ -486,9 +487,16 @@
         const remove = event.target.closest(".ja-lk-reverse-chip-remove");
         if (!remove) return;
       });
+    }
+
+    if (!outsideListenerBound) {
       document.addEventListener("pointerdown", event => {
-        if (!search.contains(event.target)) closeMenu(state);
+        states.forEach(currentState => {
+          if (currentState.search && currentState.search.isConnected &&
+              !currentState.search.contains(event.target)) closeMenu(currentState);
+        });
       });
+      outsideListenerBound = true;
     }
 
     state.matches = getMatches(state);
