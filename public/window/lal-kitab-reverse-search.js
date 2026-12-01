@@ -461,7 +461,7 @@
       });
       input.addEventListener("keydown", event => {
         const pending = input.value.trim();
-        const completeCondition = /^[a-z]+\\s*(?:[1-9]|1[0-2])\\s*h?$/i.test(pending);
+        const completeCondition = /^[a-z]+\s*(?:[1-9]|1[0-2])\s*h?$/i.test(pending);
         const separator = event.key === "," || event.key === "Enter" ||
           event.key === "Tab" || (event.key === " " && completeCondition);
 
