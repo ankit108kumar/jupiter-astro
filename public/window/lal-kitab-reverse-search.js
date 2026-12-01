@@ -255,7 +255,7 @@
       heading = "Suggested combinations";
       const presets = Array.isArray(window.JA_LK_REVERSE_SEARCH_PRESETS) ? window.JA_LK_REVERSE_SEARCH_PRESETS : [];
       rows = presets.filter(value => String(value).toLowerCase().includes(query))
-        .slice(0, 12).map(value => addMenuButton(String(value), () => applyQuery(state, String(value))));
+        .slice(0, 12).map(value => addMenuButton(String(value), () => applyQuery(state, String(value), true)));
     }
     openMenu(state, heading, rows);
   }
