@@ -1893,7 +1893,7 @@ async function getTransitTimelineTableData(k, evalMs) {
       if (status && status[0] === 'ex') markers.push('↑');
       else if (status && status[0] === 'deb') markers.push('↓');
       if (navamsaOfPosition(natalPosition) === natalSign) markers.push('□');
-      return { name, color: PLANET_COLORS[name], markers };
+      return { name, color: PLANET_COLORS[name], degree: Math.floor(natalPosition.lon % 30), markers };
     });
 
   const intervalCache = new Map();
@@ -1942,6 +1942,7 @@ async function getTransitTimelineTableData(k, evalMs) {
     return {
       planet,
       color: PLANET_COLORS[planet],
+      degree: Math.floor(position.lon % 30),
       markers: transitPlanetStatusMarkers(planet, position, sign, transitPositions),
       sign: SIGNS[sign][0],
       signDuration,
