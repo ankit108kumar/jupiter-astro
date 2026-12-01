@@ -286,7 +286,7 @@
     renderChips(state);
 
     const noMatches = state.filters.length && state.complete && !state.matches.length;
-    if (state.filters.length && !noMatches) {
+    if (state.filters.length && state.matches.length > 0) {
       const years = state.matches || [];
       if (select) {
         const selected = state.selectedYear;
@@ -324,7 +324,7 @@
       if (state.prev) delete state.prev.dataset.jaLkReverseActive;
       if (state.next) delete state.next.dataset.jaLkReverseActive;
       if (input && document.activeElement === input && !input.value.trim()) {
-        if (noMatches) showResults(state);
+        if (state.filters.length) showResults(state);
         else showSuggestions(state, "recent");
       }
     }
@@ -522,7 +522,7 @@
     mount,
     isActive(root) {
       const state = root && root.__jaLkReverseSearchState;
-      return !!(state && state.filters.length && !(state.complete && !state.matches.length));
+      return !!(state && state.filters.length && state.matches.length > 0);
     },
     getAdjacentYear,
     getNearestYear
