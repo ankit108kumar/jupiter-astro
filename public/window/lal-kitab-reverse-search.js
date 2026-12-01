@@ -249,7 +249,7 @@
     let heading = "";
     if (!query && mode === "recent") {
       heading = "Recent searches";
-      rows = readRecent().map(value => addMenuButton(value, () => applyQuery(state, value)));
+      rows = readRecent().map(value => addMenuButton(value, () => applyQuery(state, value, true)));
     } else if (query) {
       heading = "Suggested combinations";
       const presets = Array.isArray(window.JA_LK_REVERSE_SEARCH_PRESETS) ? window.JA_LK_REVERSE_SEARCH_PRESETS : [];
@@ -325,7 +325,7 @@
     }
   }
 
-  function applyQuery(state, value) {
+  function applyQuery(state, value, replaceExisting) {
     const parsed = parseConditions(value);
     const input = state.search.querySelector("[data-ja-lk-reverse-search-input]");
     if (parsed.error) {
@@ -345,8 +345,36 @@
       input.value = "";
       input.removeAttribute("aria-invalid");
     }
-    state.filters = parsed.filters;
-    saveRecent(parsed.filters.map(formatFilter).join(", "));
+    const combined = replaceExisting ? parsed.filters.slice() : state.filters.concat(parsed.filters);
+    if (combined.length > MAX_FILTERS) {
+      if (input) input.setAttribute("aria-invalid", "true");
+      const menu = state.search.querySelector("[data-ja-lk-reverse-search-menu]");
+      if (menu) {
+        menu.innerHTML = "";
+        const message = document.createElement("div");
+        message.className = "ja-lk-reverse-search-status";
+        message.textContent = "A maximum of three placements can be searched at once.";
+        menu.appendChild(message);
+        menu.hidden = false;
+      }
+      return;
+    }
+    const uniquePlanets = new Set(combined.map(item => item.planet));
+    if (uniquePlanets.size !== combined.length) {
+      if (input) input.setAttribute("aria-invalid", "true");
+      const menu = state.search.querySelector("[data-ja-lk-reverse-search-menu]");
+      if (menu) {
+        menu.innerHTML = "";
+        const message = document.createElement("div");
+        message.className = "ja-lk-reverse-search-status";
+        message.textContent = "That planet is already a filter. Remove its chip before changing its house.";
+        menu.appendChild(message);
+        menu.hidden = false;
+      }
+      return;
+    }
+    state.filters = combined;
+    saveRecent(combined.map(formatFilter).join(", "));
     state.selectedYear = state.selectedYear || state.runningYear;
     warmNearby(state);
     if (!state.matches.includes(state.selectedYear)) {
