@@ -1050,3 +1050,17 @@ body.ja-lk-popup-open { overflow: hidden; }
 @media(max-width:420px){
   .ja-lk-analysis-row{grid-template-columns:minmax(0,1fr);gap:3px}
 }
+
+/* Compact reverse-search combo box — reuses the Main Overview .chart-dd menu. */
+.ja-lk-reverse-search{position:relative;z-index:120;flex:0 1 238px;width:238px;min-width:190px;max-width:100%;align-self:center}
+.ja-lk-reverse-search-field{display:flex;align-items:center;gap:8px;width:100%;height:40px;box-sizing:border-box;padding:0 9px 0 11px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--ink);transition:border-color .16s ease,box-shadow .16s ease}
+.ja-lk-reverse-search:focus-within .ja-lk-reverse-search-field{border-color:var(--saffron);box-shadow:0 0 0 3px color-mix(in srgb,var(--saffron) 13%,transparent)}
+.ja-lk-reverse-search-icon{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;opacity:.68}
+.ja-lk-reverse-search-input{width:100%;min-width:0;height:100%;padding:0!important;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:var(--ink)!important;font:inherit;font-size:.84rem;font-weight:600}
+.ja-lk-reverse-search-input::placeholder{color:var(--muted);font-weight:500;opacity:.9}
+.ja-lk-reverse-search-caret{display:inline-flex;align-items:center;justify-content:center;flex:0 0 22px;width:22px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);font:600 13px/1 Inter,sans-serif;cursor:pointer}
+.ja-lk-reverse-search-caret:hover{background:var(--indigo-soft);color:var(--ink)}
+.ja-lk-reverse-search-menu{right:0;left:auto;width:max-content;min-width:100%;max-width:min(340px,82vw);z-index:130}
+.ja-lk-reverse-search-menu .chart-dd-option{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:900px){.ja-lk-reverse-search{flex-basis:220px;width:220px}}
+@media(max-width:760px){.ja-lk-reverse-search{flex:1 1 100%;width:100%;min-width:0;max-width:none}.ja-lk-reverse-search-menu{right:auto;left:0;width:100%}}
