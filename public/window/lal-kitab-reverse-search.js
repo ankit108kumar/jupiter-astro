@@ -285,13 +285,14 @@
     const select = state.select;
     renderChips(state);
 
-    if (state.filters.length) {
+    const noMatches = state.filters.length && state.complete && !state.matches.length;
+    if (state.filters.length && !noMatches) {
       const years = state.matches || [];
       if (select) {
         const selected = state.selectedYear;
         select.innerHTML = "";
         if (!years.length) {
-          select.appendChild(makeOption(state.complete ? "No matching years" : "Searching years…", "", true));
+          select.appendChild(makeOption("Searching years…", "", true));
         } else {
           years.forEach(year => {
             const option = makeOption(
@@ -322,7 +323,10 @@
       }
       if (state.prev) delete state.prev.dataset.jaLkReverseActive;
       if (state.next) delete state.next.dataset.jaLkReverseActive;
-      if (input && document.activeElement === input && !input.value.trim()) showSuggestions(state, "recent");
+      if (input && document.activeElement === input && !input.value.trim()) {
+        if (noMatches) showResults(state);
+        else showSuggestions(state, "recent");
+      }
     }
   }
 
@@ -456,10 +460,17 @@
         showSuggestions(state, "filtered");
       });
       input.addEventListener("keydown", event => {
-        if (event.key === "Enter") {
+        const pending = input.value.trim();
+        const completeCondition = /^[a-z]+\\s*(?:[1-9]|1[0-2])\\s*h?$/i.test(pending);
+        const separator = event.key === "," || event.key === "Enter" ||
+          event.key === "Tab" || (event.key === " " && completeCondition);
+
+        if (separator && pending) {
           event.preventDefault();
-          if (input.value.trim()) applyQuery(state, input.value);
-        } else if (event.key === "Escape") {
+          applyQuery(state, pending);
+          return;
+        }
+        if (event.key === "Escape") {
           closeMenu(state);
         } else if (event.key === "Backspace" && !input.value && state.filters.length) {
           state.filters.pop();
@@ -511,7 +522,7 @@
     mount,
     isActive(root) {
       const state = root && root.__jaLkReverseSearchState;
-      return !!(state && state.filters.length);
+      return !!(state && state.filters.length && !(state.complete && !state.matches.length));
     },
     getAdjacentYear,
     getNearestYear
