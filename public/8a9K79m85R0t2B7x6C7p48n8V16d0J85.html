@@ -6248,10 +6248,12 @@ function getJupiterTransitTimelineRegistry() {
       if (caret) caret.setAttribute("aria-expanded", "true");
     };
     overlay.addEventListener("focusin", event => {
+      if (window.JALkReverseSearch) return;
       const input = event.target.closest && event.target.closest("[data-ja-lk-reverse-search-input]");
       if (input && !input.value.trim()) renderReverseSearchMenu(input.closest("[data-ja-lk-reverse-search]"), "recent");
     });
     overlay.addEventListener("input", event => {
+      if (window.JALkReverseSearch) return;
       const input = event.target.closest && event.target.closest("[data-ja-lk-reverse-search-input]");
       if (!input) return;
       const search = input.closest("[data-ja-lk-reverse-search]");
@@ -6259,6 +6261,7 @@ function getJupiterTransitTimelineRegistry() {
       else closeReverseSearchMenu(search);
     });
     overlay.addEventListener("click", event => {
+      if (window.JALkReverseSearch) return;
       const toggle = event.target.closest && event.target.closest("[data-ja-lk-reverse-search-toggle]");
       if (toggle) {
         event.preventDefault();
@@ -6277,6 +6280,7 @@ function getJupiterTransitTimelineRegistry() {
       if (!search) overlay.querySelectorAll("[data-ja-lk-reverse-search]").forEach(closeReverseSearchMenu);
     });
     overlay.addEventListener("keydown", event => {
+      if (window.JALkReverseSearch) return;
       const input = event.target.closest && event.target.closest("[data-ja-lk-reverse-search-input]");
       if (!input) return;
       const search = input.closest("[data-ja-lk-reverse-search]");
