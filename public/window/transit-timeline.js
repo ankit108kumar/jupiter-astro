@@ -22,6 +22,7 @@
   var moonTransitMatrix = null;
   var moonTransitMatrixPromise = null;
   var moonTransitMatrixLoadFailed = false;
+  var showDegrees = false;
 
   try {
     themeMode = localStorage.getItem(THEME_KEY) === "apple" ? "apple" : "website";
@@ -195,6 +196,22 @@
     applyTheme(themeMode === "website" ? "apple" : "website", true);
   }
 
+  function updateDegreeToggle() {
+    if (!windowEl) return;
+    var button = windowEl.querySelector('[data-jtt-action="degrees"]');
+    if (!button) return;
+    button.classList.toggle("is-active", showDegrees);
+    button.setAttribute("aria-pressed", showDegrees ? "true" : "false");
+    button.title = showDegrees ? "Hide planetary degrees" : "Show planetary degrees";
+    button.setAttribute("aria-label", button.title);
+  }
+
+  function degreeSuperscript(value) {
+    var degree = Number(value);
+    if (!Number.isFinite(degree)) return "";
+    return '<sup class="jtt-degree-sup">' + String(Math.floor(degree)) + '</sup>';
+  }
+
   function pad(value) {
     return String(value).padStart(2, "0");
   }
@@ -331,7 +348,8 @@
         '" aria-label="View transit result over natal ' + escapeTableText(planet) +
         '" style="color:' + escapeTableText(item.color || "var(--jtt-ink)") + '" title="' +
         escapeTableText(item.name) + '">' +
-        escapeTableText(abbreviations[item.name] || item.name.slice(0, 2)) + markers + '</span>';
+        escapeTableText(abbreviations[item.name] || item.name.slice(0, 2)) +
+        (showDegrees ? degreeSuperscript(item.degree) : '') + markers + '</span>';
     }).join('<span class="jtt-match-separator">, </span>') + '</div>';
   }
 
@@ -793,7 +811,7 @@
       var navamsaNumber = Number.isFinite(Number(row.navamsaIndex)) ? Number(row.navamsaIndex) : '';
 
       return '<tr>' +
-        '<td class="jtt-planet-cell"><strong class="jtt-planet-signification-trigger" tabindex="0" role="button" aria-label="View ' + escapeTableText(row.planet) + ' signification">' + escapeTableText(row.planet) + '</strong>' + charaKarakaMarkup + markers + '</td>' +
+        '<td class="jtt-planet-cell"><strong class="jtt-planet-signification-trigger" tabindex="0" role="button" aria-label="View ' + escapeTableText(row.planet) + ' signification">' + escapeTableText(row.planet) + '</strong>' + (showDegrees ? degreeSuperscript(row.degree) : '') + charaKarakaMarkup + markers + '</td>' +
         '<td class="jtt-sign-cell">' + renderDurationCell(row.signDuration, escapeTableText(row.sign), 'Sign duration') + '</td>' +
         '<td class="jtt-house-cell">' + houseScore(row.fromLagna, row.sav, 'sav', row.planet, 'lagna') + '</td>' +
         '<td class="jtt-house-cell">' + houseScore(row.fromMoon, row.bav, 'bav', row.planet, 'moon') + '</td>' +
@@ -2536,6 +2554,9 @@
                 '<button type="button" class="btn-step" data-tr-min="10">+10m</button>' +
                 '<button type="button" class="btn-step" data-tr-min="60">+1h</button>' +
               '</div>' +
+              '<div class="step-group jtt-degree-group" style="height:31px; margin-bottom:1px;">' +
+                '<button type="button" class="btn-step jtt-degree-toggle" data-jtt-action="degrees" title="Show planetary degrees" aria-label="Show planetary degrees" aria-pressed="false">D</button>' +
+              '</div>' +
             '</div>' +
           '</div>' +
         '</section>' +
@@ -2567,6 +2588,7 @@
     }
 
     applyTheme(themeMode, false);
+    updateDegreeToggle();
     enableDragging();
   }
 
@@ -2699,6 +2721,12 @@
       if (action === "maximize") toggleMaximize();
       if (action === "fullscreen") toggleFullscreen();
       if (action === "theme") toggleTheme();
+      if (action === "degrees") {
+        showDegrees = !showDegrees;
+        updateDegreeToggle();
+        renderTransitTableFromContext();
+        return;
+      }
 if (action === "export-toggle") {
         var exportMenu = windowEl.querySelector("[data-jtt-global-export-menu]");
         var isExportOpen = exportMenu && exportMenu.hidden;
