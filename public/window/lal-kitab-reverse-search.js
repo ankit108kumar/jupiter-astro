@@ -341,10 +341,6 @@
       }
       return;
     }
-    if (input) {
-      input.value = "";
-      input.removeAttribute("aria-invalid");
-    }
     const combined = replaceExisting ? parsed.filters.slice() : state.filters.concat(parsed.filters);
     if (combined.length > MAX_FILTERS) {
       if (input) input.setAttribute("aria-invalid", "true");
@@ -372,6 +368,10 @@
         menu.hidden = false;
       }
       return;
+    }
+    if (input) {
+      input.value = "";
+      input.removeAttribute("aria-invalid");
     }
     state.filters = combined;
     saveRecent(combined.map(formatFilter).join(", "));
