@@ -1881,18 +1881,20 @@ async function getTransitTimelineTableData(k, evalMs) {
   const transitPositions = await getTransitPlanetPositions(cacheKey);
   const natalMoonNak = nakOfPosition(k.ch.planets.Moon).i;
   const natalPlanets = PL.map(([name]) => name);
-  const matchingPlanets = predicate => natalPlanets
+  const matchingPlanets = (predicate, dignityDivision = 'sign') => natalPlanets
     .filter(name => predicate(k.ch.planets[name]))
     .map(name => {
       const natalPosition = k.ch.planets[name];
       const natalSign = signOfPosition(natalPosition);
+      const natalNavamsaSign = natalPosition?.jaReference?.indices?.navamsa;
       const markers = [];
       if (natalPosition.retro) markers.push('R');
       if (k.combust && k.combust[name]) markers.push('C');
-      const status = dignity(name, natalSign);
+      const dignitySign = dignityDivision === 'navamsa' ? natalNavamsaSign : natalSign;
+      const status = Number.isInteger(dignitySign) ? dignity(name, dignitySign) : null;
       if (status && status[0] === 'ex') markers.push('↑');
       else if (status && status[0] === 'deb') markers.push('↓');
-      if (navamsaOfPosition(natalPosition) === natalSign) markers.push('□');
+      if (Number.isInteger(natalNavamsaSign) && natalNavamsaSign === natalSign) markers.push('□');
       return { name, color: PLANET_COLORS[name], degree: Math.floor(natalPosition.lon % 30), markers };
     });
 
@@ -1959,7 +1961,7 @@ async function getTransitTimelineTableData(k, evalMs) {
       navamsa: SIGNS[navamsa][0],
       navamsaIndex: navamsa + 1,
       navamsaDuration,
-      natalPlanetsInNavamsa: matchingPlanets(position => (Number.isInteger(position?.jaReference?.indices?.navamsa) ? navamsaOfPosition(position) : vargaSign(position.lon, 9)) === navamsa),
+      natalPlanetsInNavamsa: matchingPlanets(position => position?.jaReference?.indices?.navamsa === navamsa, 'navamsa'),
       vedha: '',
       reverseVedha: '',
       murti
