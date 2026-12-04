@@ -312,114 +312,41 @@
 
   
 function renderVirtual(instance, forceCentre) {
-  const {
-    rows,
-    viewport,
-    spacer,
-    content,
-    evalMs
-  } = instance;
-
+  const { rows, viewport, spacer, content, evalMs } = instance;
   const total = rows.length;
 
-  // STEP 1: Set the COMPLETE timeline height first.
-  // This is essential for calculating the correct scroll position.
+  // The complete MD–AD–PD timeline is present in the DOM immediately.
+  // The viewport remains scrollable, but rows are never deferred or virtualised.
   spacer.style.height = `${total * ROW_HEIGHT}px`;
+  content.style.transform = "none";
 
-  // STEP 2: Calculate the available scrolling area.
-  const dataViewportHeight = Math.max(
-    0,
-    viewport.clientHeight - HEADER_HEIGHT
-  );
-
-  // STEP 3: Now calculate maximum scroll position.
-  const maxScroll = Math.max(
-    0,
-    viewport.scrollHeight - viewport.clientHeight
-  );
-
-  // STEP 4: Position the running MD-AD-PD row.
   if (forceCentre && total > 0) {
-    const selected = selectedRowIndex(
-      rows,
-      Number(evalMs)
-    );
-
-    // Five preceding rows; running row becomes sixth.
-    const precedingRows = 5;
-
-    const target =
-      (selected - precedingRows) * ROW_HEIGHT;
-
-    viewport.scrollTop = Math.max(
-      0,
-      Math.min(maxScroll, target)
-    );
+    const selected = selectedRowIndex(rows, Number(evalMs));
+    const target = (selected - 5) * ROW_HEIGHT;
+    const maxScroll = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+    viewport.scrollTop = Math.max(0, Math.min(maxScroll, target));
   }
 
-  // STEP 5: Render only visible rows plus overscan.
-  const scrollTop = viewport.scrollTop;
-
-  const first = Math.max(
-    0,
-    Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN
-  );
-
-  const last = Math.min(
-    total,
-    Math.ceil(
-      (scrollTop + viewport.clientHeight) / ROW_HEIGHT
-    ) + OVERSCAN
-  );
-
-  content.style.transform =
-    `translateY(${first * ROW_HEIGHT}px)`;
-
-  let html = "";
-
-  for (let i = first; i < last; i++) {
-    const row = rows[i];
-
-    const selected =
-      Number(evalMs) >= row.start &&
-      Number(evalMs) < row.end;
-
-    html += `
+  content.innerHTML = rows.map((row, i) => {
+    const selected = Number(evalMs) >= row.start && Number(evalMs) < row.end;
+    return `
       <div class="ddo-row${selected ? " is-selected" : ""}"
            role="row"
            aria-rowindex="${i + 2}"
            data-row-index="${i}">
-
         <div class="ddo-cell ddo-sequence" role="cell">
           <span class="ddo-planet-sequence">${coloredPlanetName(row.md)}<span class="ddo-sequence-separator">-</span>${coloredPlanetName(row.ad)}<span class="ddo-sequence-separator">-</span>${coloredPlanetName(row.pd)}</span>
           <span class="ddo-sequence-counts">(${escapeHtml(row.mdNo)}-${escapeHtml(row.adNo)}-${escapeHtml(row.pdNo)})</span>
         </div>
-
         <div class="ddo-cell ddo-period" role="cell">
-          <span class="ddo-period-date">
-            ${dateLabel(row.start)} to ${dateLabel(row.end)}
-          </span>
+          <span class="ddo-period-date">${dateLabel(row.start)} to ${dateLabel(row.end)}</span>
         </div>
-
-        <div class="ddo-cell ddo-detail" role="cell">
-          ${escapeHtml(row.d1Placement)}
-        </div>
-
-        <div class="ddo-cell ddo-detail" role="cell"
-             title="${escapeHtml(row.d1Lordship)}">
-          ${escapeHtml(row.d1Lordship)}
-        </div>
-
-        <div class="ddo-cell ddo-detail" role="cell">
-          ${escapeHtml(row.d9Placement)}
-        </div>
-
+        <div class="ddo-cell ddo-detail" role="cell">${escapeHtml(row.d1Placement)}</div>
+        <div class="ddo-cell ddo-detail" role="cell" title="${escapeHtml(row.d1Lordship)}">${escapeHtml(row.d1Lordship)}</div>
+        <div class="ddo-cell ddo-detail" role="cell">${escapeHtml(row.d9Placement)}</div>
       </div>`;
-  }
-
-  content.innerHTML = html;
+  }).join("");
 }
-
 
   function buildShell(container) {
     const section = document.createElement("section");
@@ -611,16 +538,7 @@ renderVirtual(instance, true);
 // Hide processing only after the default view is ready.
 ui.loading.hidden = true;
 
-      instance.scrollHandler = () => {
-        if (instance.disposed || instance.rafId) return;
-        instance.rafId = requestAnimationFrame(() => {
-          instance.rafId = 0;
-          if (!instance.disposed && activeInstances.get(container) === instance) {
-            renderVirtual(instance, false);
-          }
-        });
-      };
-      ui.viewport.addEventListener("scroll", instance.scrollHandler, { passive: true });
+      // All timeline rows are already rendered; scrolling only moves the native viewport.
 
     } catch (error) {
       console.error(
