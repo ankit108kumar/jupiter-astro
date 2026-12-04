@@ -75,17 +75,31 @@
     const charts=registry&&typeof registry.getCharts==="function"?registry.getCharts():[];
     const activeId=registry&&typeof registry.getActiveId==="function"?registry.getActiveId():"";
     if(!select||!current)return;
+    const label=overlay.querySelector(".ja-lagna-chart-picker label");
     select.replaceChildren();
     if(!charts.length){
-      const option=document.createElement("option");option.value="";option.textContent="No active Research Kundali";select.appendChild(option);select.disabled=true;
-      current.textContent="Open or create a Research Kundali to begin.";return;
+      select.hidden=true;
+      if(label)label.hidden=true;
+      current.hidden=false;
+      current.textContent="No active Research Kundali";
+      return;
     }
-    charts.forEach(chart=>{
-      const option=document.createElement("option");option.value=chart.id;option.textContent=chart.title;select.appendChild(option);
-    });
-    select.disabled=false;
-    select.value=activeId||charts[0].id;
-    current.textContent="Active chart: "+((charts.find(chart=>chart.id===select.value)||charts[0]).title||"Research Kundali");
+    const selected=charts.find(chart=>chart.id===activeId)||charts[0];
+    if(charts.length>1){
+      if(label)label.hidden=false;
+      select.hidden=false;
+      charts.forEach(chart=>{
+        const option=document.createElement("option");option.value=chart.id;option.textContent=chart.title;select.appendChild(option);
+      });
+      select.disabled=false;
+      select.value=selected.id;
+      current.hidden=true;
+    }else{
+      if(label)label.hidden=true;
+      select.hidden=true;
+      current.hidden=false;
+      current.textContent=selected.title||"Research Kundali";
+    }
   }
   function jumpTo(id){
     const target=$("ja-lagna-section-"+id);if(!target)return;active=id;
