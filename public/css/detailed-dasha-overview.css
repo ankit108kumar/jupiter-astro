@@ -148,7 +148,7 @@
 }
 
 
-/* ================= VIRTUAL SCROLLING ================= */
+/* ================= COMPLETE TIMELINE CONTENT ================= */
 
 .ddo-virtual {
   position: relative;
@@ -160,7 +160,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   width: 100%;
-  will-change: transform;
+  will-change: auto;
 }
 
 /* ================= DATA ROWS ================= */
