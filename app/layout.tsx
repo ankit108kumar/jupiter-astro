@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   title: "Jupiter Astro | Best Online Astrology Consultation",
   description: "Get accurate birth chart analysis, yearly forecasts (Varshphal), career guidance, and personalized Lal Kitab remedies from expert astrologers.",
   icons: {
-    icon: "/logos/logo.png" // Changed from "./" to "/"
+    icon: [{ url: "/favicon.svg?v=2", type: "image/svg+xml" }],
   }
 };
 
