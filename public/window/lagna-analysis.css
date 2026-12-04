@@ -78,3 +78,76 @@
 @media(max-width:650px){#jaLagnaOverlay{padding:4px}.ja-lagna-window{width:calc(100vw - 8px);height:calc(100vh - 8px);min-height:300px;max-width:none;max-height:none;border-radius:10px;resize:none}.ja-lagna-titlebar{height:42px;min-height:42px}.ja-lagna-main{padding:12px}.ja-lagna-top{padding:13px 12px 10px}.ja-lagna-heading{font-size:19px}.ja-lagna-summary-grid{grid-template-columns:1fr}.ja-lagna-cards{grid-template-columns:1fr;padding:9px}.ja-lagna-actions .ja-lagna-print{display:none}}
 @media(prefers-reduced-motion:reduce){.ja-lagna-window *{scroll-behavior:auto!important;transition:none!important}}
 @media print{#jaLagnaOverlay{position:static;background:white;padding:0}#jaLagnaOverlay[hidden]{display:none!important}.ja-lagna-window{width:100%;height:auto;max-height:none;overflow:visible;box-shadow:none;border:0}.ja-lagna-titlebar,.ja-lagna-sidebar,.ja-lagna-actions,.ja-lagna-mobile-nav{display:none!important}.ja-lagna-body{display:block}.ja-lagna-content{overflow:visible}.ja-lagna-top{position:static}.ja-lagna-section{break-inside:avoid}.ja-lagna-cards{grid-template-columns:1fr 1fr}}
+
+
+/* Lagna Analysis refinement — clearer typography, denser cards, stronger contrast */
+.ja-lagna-window{
+  font-size:14px;
+  --la-readable:var(--la-ink);
+}
+.ja-lagna-titlebar{height:46px;min-height:46px;padding:0 13px}
+.ja-lagna-window-title{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:750;letter-spacing:-.01em}
+.ja-lagna-title-favicon{display:block;width:21px;height:21px;object-fit:contain;flex:none}
+.ja-lagna-titlebar-right{gap:7px;min-width:180px}
+.ja-lagna-icon-btn{
+  display:grid;place-items:center;width:34px;height:34px;min-width:34px;
+  border:1px solid var(--la-line-strong);border-radius:50%;
+  background:var(--la-panel);color:var(--la-ink);font-size:14px;font-weight:750;
+  box-shadow:0 2px 7px rgba(20,25,40,.08);transition:transform .16s ease,background .16s ease
+}
+.ja-lagna-icon-btn:hover{background:var(--la-accent-soft);color:var(--la-accent);transform:translateY(-1px)}
+.ja-lagna-sidebrand{font-size:15px;color:var(--la-ink);padding:3px 8px 15px}
+.ja-lagna-side-label{font-size:10px;color:var(--la-ink);opacity:.88}
+.ja-lagna-nav{font-size:12.5px;color:var(--la-ink);padding:9px 10px}
+.ja-lagna-nav-num{font-size:11px;color:var(--la-accent);opacity:1}
+.ja-lagna-sidebar-note strong{font-size:22px;color:var(--la-ink)}
+.ja-lagna-sidebar-note small{font-size:11px;color:var(--la-ink);opacity:.88}
+.ja-lagna-top{padding:14px 20px 11px}
+.ja-lagna-eyebrow{font-size:10px;letter-spacing:.12em}
+.ja-lagna-heading{font-size:25px}
+.ja-lagna-subtitle{font-size:13px;color:var(--la-ink);opacity:.88}
+.ja-lagna-actions{display:none!important}
+.ja-lagna-mobile-nav button{font-size:11px;color:var(--la-ink)}
+.ja-lagna-main{padding:13px 18px 18px}
+.ja-lagna-summary-grid{gap:9px;margin-bottom:10px}
+.ja-lagna-summary{padding:10px 12px;border-radius:10px}
+.ja-lagna-summary-label{font-size:11.5px;color:var(--la-ink);font-weight:700}
+.ja-lagna-summary-value{margin-top:4px;font-size:16px;color:var(--la-ink)}
+.ja-lagna-summary-hint{font-size:11px;color:var(--la-ink);opacity:.82}
+.ja-lagna-method{margin-bottom:10px;padding:9px 12px}
+.ja-lagna-method strong{font-size:12.5px;color:var(--la-ink)}
+.ja-lagna-method p{font-size:11.5px;color:var(--la-ink);opacity:.86}
+.ja-lagna-chip{padding:5px 10px;font-size:10.5px;color:var(--la-ink);font-weight:700}
+.ja-lagna-section{margin-bottom:9px;border-radius:10px}
+.ja-lagna-section-head{padding:10px 13px;background:var(--la-panel-alt)}
+.ja-lagna-section-number{width:30px;height:30px;font-size:11px}
+.ja-lagna-section-head strong{font-size:14px;color:var(--la-ink)}
+.ja-lagna-section-head small{font-size:11px;color:var(--la-ink);opacity:.86}
+.ja-lagna-cards{gap:8px;padding:9px}
+.ja-lagna-card{padding:10px 12px;border-radius:9px}
+.ja-lagna-card-head{gap:8px;margin-bottom:5px}
+.ja-lagna-card-index{width:25px;height:25px;font-size:10px;color:var(--la-accent);background:var(--la-accent-soft)}
+.ja-lagna-card h3{font-size:13.5px;color:var(--la-ink)}
+.ja-lagna-card p{font-size:11px;line-height:1.4;color:var(--la-ink);opacity:.84}
+.ja-lagna-field{gap:10px;padding:5px 0;min-height:32px}
+.ja-lagna-field-label{font-size:12px;color:var(--la-ink);font-weight:550}
+.ja-lagna-pending{max-width:55%;padding:4px 8px;border-color:var(--la-line-strong);background:var(--la-accent-soft);color:var(--la-ink);font-size:10px;font-weight:650}
+.ja-lagna-foot{margin-top:10px;padding-top:9px;font-size:11px;color:var(--la-ink);opacity:.9}
+.ja-lagna-toast{position:absolute;right:18px;bottom:16px;z-index:20;padding:10px 14px;border:1px solid var(--la-line-strong);border-radius:10px;background:var(--la-panel);color:var(--la-ink);font-size:12px;font-weight:650;box-shadow:0 8px 24px rgba(20,25,40,.14)}
+.ja-lagna-toast[hidden]{display:none!important}
+@media(max-width:900px){
+  .ja-lagna-titlebar-right{min-width:150px;gap:5px}
+  .ja-lagna-icon-btn{width:30px;height:30px;min-width:30px}
+}
+@media(max-width:650px){
+  .ja-lagna-titlebar{height:42px;min-height:42px;padding:0 8px}
+  .ja-lagna-window-title{font-size:11px;gap:5px}
+  .ja-lagna-title-favicon{width:18px;height:18px}
+  .ja-lagna-dots{min-width:48px;gap:5px}
+  .ja-lagna-dots button{width:10px;height:10px;min-width:10px}
+  .ja-lagna-titlebar-right{min-width:116px;gap:3px}
+  .ja-lagna-icon-btn{width:26px;height:26px;min-width:26px;font-size:12px}
+  .ja-lagna-main{padding:10px}
+  .ja-lagna-field-label{font-size:12px}
+  .ja-lagna-pending{font-size:9px}
+}
