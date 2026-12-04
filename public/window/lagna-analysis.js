@@ -46,7 +46,7 @@
   }
   function build(){
     overlay=document.createElement("div");overlay.id="jaLagnaOverlay";overlay.hidden=true;
-    overlay.innerHTML='<section class="ja-lagna-window" role="dialog" aria-modal="true" aria-labelledby="jaLagnaTitle"><header class="ja-lagna-titlebar"><div class="ja-lagna-dots"><button class="close" type="button" data-close aria-label="Close"></button><button class="min" type="button" data-minimize aria-label="Minimize"></button><button class="max" type="button" data-maximize aria-label="Toggle maximize"></button></div><div class="ja-lagna-window-title"><img src="/favicon.svg" alt="" class="ja-lagna-title-favicon"> <span>Jupiter Astro · Lagna Analysis</span></div><div class="ja-lagna-titlebar-right"><button class="ja-lagna-icon-btn" type="button" data-info aria-label="Analysis information" title="Information">i</button><button class="ja-lagna-icon-btn" type="button" data-copy aria-label="Copy analysis outline" title="Copy analysis outline">▢</button><button class="ja-lagna-icon-btn" type="button" data-maximize aria-label="Toggle full screen" title="Toggle full screen">⛶</button><button class="ja-lagna-icon-btn" type="button" data-print aria-label="Print analysis" title="Print">▤</button></div></header><div class="ja-lagna-body"><aside class="ja-lagna-sidebar"><div class="ja-lagna-sidebrand"><span>Lagna Analysis</span></div><div class="ja-lagna-side-label">Analysis sections</div><nav>'+sections.map(s=>'<button type="button" class="ja-lagna-nav '+(s.id==="identification"?"active":"")+'" data-jump="'+s.id+'"><span class="ja-lagna-nav-num">'+s.n+'</span>'+esc(s.title)+'</button>').join("")+'</nav><div class="ja-lagna-sidebar-note"><strong>'+count+'</strong><small>parameters · '+fieldCount+' defined data points</small></div></aside><main class="ja-lagna-content"><div class="ja-lagna-top"><div class="ja-lagna-topline"><div><div class="ja-lagna-eyebrow">Comprehensive chart assessment</div><h1 class="ja-lagna-heading" id="jaLagnaTitle">Lagna Analysis</h1><p class="ja-lagna-subtitle">Ascendant, its lord, occupants, divisional confirmation and timing</p></div></div><nav class="ja-lagna-mobile-nav">'+sections.map(s=>'<button type="button" data-jump="'+s.id+'" class="'+(s.id==="identification"?"active":"")+'">'+esc(s.title)+'</button>').join("")+'</nav></div><div class="ja-lagna-main"><div class="ja-lagna-summary-grid"><div class="ja-lagna-summary"><div class="ja-lagna-summary-label">◉ &nbsp;Ascendant</div><div class="ja-lagna-summary-value" data-summary="lagna">Awaiting chart data</div><div class="ja-lagna-summary-hint">Sign · degree · Nakshatra</div></div><div class="ja-lagna-summary"><div class="ja-lagna-summary-label">✧ &nbsp;Lagna Lord</div><div class="ja-lagna-summary-value" data-summary="lord">Awaiting chart data</div><div class="ja-lagna-summary-hint">Placement · dignity · condition</div></div><div class="ja-lagna-summary"><div class="ja-lagna-summary-label">▦ &nbsp;Chart context</div><div class="ja-lagna-summary-value">Birth chart required</div><div class="ja-lagna-summary-hint">D1 · D9 · D10 · Dasha</div></div></div><div class="ja-lagna-method"><div><strong>Analysis methodology</strong><p>Each factor is displayed independently; no composite score is imposed.</p></div><div class="ja-lagna-chips"><span class="ja-lagna-chip">D1 · Rashi</span><span class="ja-lagna-chip">D9 · Navamsa</span><span class="ja-lagna-chip">D10 · Dashamsha</span></div></div>'+sections.map(sectionMarkup).join("")+'<div class="ja-lagna-foot"><span>Dig Bala is assessed separately; Shadbala is not included.</span><span>Press P to close · Esc to dismiss</span></div></div></main></div></section>';
+    overlay.innerHTML='<section class="ja-lagna-window" role="dialog" aria-modal="true" aria-labelledby="jaLagnaTitle"><header class="ja-lagna-titlebar"><div class="ja-lagna-dots"><button class="close" type="button" data-close aria-label="Close"></button><button class="min" type="button" data-minimize aria-label="Minimize"></button><button class="max" type="button" data-maximize aria-label="Toggle maximize"></button></div><div class="ja-lagna-window-title"><img src="/favicon.svg" alt="" class="ja-lagna-title-favicon"> <span>Jupiter Astro · Lagna Analysis</span></div><div class="ja-lagna-titlebar-right"><button class="ja-lagna-icon-btn" type="button" data-info aria-label="Analysis information" title="Information">i</button><button class="ja-lagna-icon-btn" type="button" data-copy aria-label="Copy analysis outline" title="Copy analysis outline">▢</button><button class="ja-lagna-icon-btn" type="button" data-maximize aria-label="Toggle full screen" title="Toggle full screen">⛶</button><button class="ja-lagna-icon-btn" type="button" data-print aria-label="Print analysis" title="Print">▤</button></div></header><div class="ja-lagna-body"><aside class="ja-lagna-sidebar"><div class="ja-lagna-sidebrand"><span>Lagna Analysis</span></div><div class="ja-lagna-side-label">Research Kundali</div><div class="ja-lagna-chart-picker"><label for="jaLagnaChartSelect">Select chart</label><select id="jaLagnaChartSelect" aria-label="Select Research Kundali"><option value="">No active Research Kundali</option></select><div class="ja-lagna-chart-current" id="jaLagnaChartCurrent">Waiting for a connected Kundali</div></div><div class="ja-lagna-sidebar-note"><strong>'+count+'</strong><small>parameters · '+fieldCount+' defined data points</small></div></aside><main class="ja-lagna-content"><div class="ja-lagna-top"><div class="ja-lagna-topline"><div><div class="ja-lagna-eyebrow">Comprehensive chart assessment</div><h1 class="ja-lagna-heading" id="jaLagnaTitle">Lagna Analysis</h1><p class="ja-lagna-subtitle">Ascendant, its lord, occupants, divisional confirmation and timing</p></div></div><nav class="ja-lagna-mobile-nav">'+sections.map(s=>'<button type="button" data-jump="'+s.id+'" class="'+(s.id==="identification"?"active":"")+'">'+esc(s.title)+'</button>').join("")+'</nav></div><div class="ja-lagna-main"><div class="ja-lagna-summary-grid"><div class="ja-lagna-summary"><div class="ja-lagna-summary-label">◉ &nbsp;Ascendant</div><div class="ja-lagna-summary-value" data-summary="lagna">Awaiting chart data</div><div class="ja-lagna-summary-hint">Sign · degree · Nakshatra</div></div><div class="ja-lagna-summary"><div class="ja-lagna-summary-label">✧ &nbsp;Lagna Lord</div><div class="ja-lagna-summary-value" data-summary="lord">Awaiting chart data</div><div class="ja-lagna-summary-hint">Placement · dignity · condition</div></div><div class="ja-lagna-summary"><div class="ja-lagna-summary-label">▦ &nbsp;Chart context</div><div class="ja-lagna-summary-value">Birth chart required</div><div class="ja-lagna-summary-hint">D1 · D9 · D10 · Dasha</div></div></div><div class="ja-lagna-method"><div><strong>Analysis methodology</strong><p>Each factor is displayed independently; no composite score is imposed.</p></div><div class="ja-lagna-chips"><span class="ja-lagna-chip">D1 · Rashi</span><span class="ja-lagna-chip">D9 · Navamsa</span><span class="ja-lagna-chip">D10 · Dashamsha</span></div></div>'+sections.map(sectionMarkup).join("")+'<div class="ja-lagna-foot"><span>Dig Bala is assessed separately; Shadbala is not included.</span><span>Press P to close · Esc to dismiss</span></div></div></main></div></section>';
     document.body.appendChild(overlay);windowEl=overlay.querySelector(".ja-lagna-window");main=overlay.querySelector(".ja-lagna-content");
     overlay.addEventListener("click",e=>{
       const close=e.target.closest("[data-close]");if(close){closeWindow();return;}
@@ -57,9 +57,35 @@
       if(e.target.closest("[data-copy]"))copyOutline();
       if(e.target.closest("[data-info]"))showInfo();
       if(e.target.closest("[data-maximize]"))toggleMaximize();
+      if(e.target.closest("[data-chart-select]"))return;
       if(e.target.closest("[data-minimize]"))closeWindow();
     });
+    const chartSelect=overlay.querySelector("#jaLagnaChartSelect");
+    if(chartSelect)chartSelect.addEventListener("change",function(){
+      const registry=window.JupiterTransitTimelineCharts;
+      if(registry&&typeof registry.setActive==="function")registry.setActive(chartSelect.value,true);
+      syncChartSelector();
+    });
     overlay.addEventListener("keydown",e=>{if(e.key==="Tab"){const f=overlay.querySelectorAll('button:not([disabled])');if(!f.length)return;const first=f[0],last=f[f.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
+  }
+  function syncChartSelector(){
+    if(!overlay)return;
+    const select=$("jaLagnaChartSelect"),current=$("jaLagnaChartCurrent");
+    const registry=window.JupiterTransitTimelineCharts;
+    const charts=registry&&typeof registry.getCharts==="function"?registry.getCharts():[];
+    const activeId=registry&&typeof registry.getActiveId==="function"?registry.getActiveId():"";
+    if(!select||!current)return;
+    select.replaceChildren();
+    if(!charts.length){
+      const option=document.createElement("option");option.value="";option.textContent="No active Research Kundali";select.appendChild(option);select.disabled=true;
+      current.textContent="Open or create a Research Kundali to begin.";return;
+    }
+    charts.forEach(chart=>{
+      const option=document.createElement("option");option.value=chart.id;option.textContent=chart.title;select.appendChild(option);
+    });
+    select.disabled=false;
+    select.value=activeId||charts[0].id;
+    current.textContent="Active chart: "+((charts.find(chart=>chart.id===select.value)||charts[0]).title||"Research Kundali");
   }
   function jumpTo(id){
     const target=$("ja-lagna-section-"+id);if(!target)return;active=id;
@@ -72,7 +98,7 @@
   function fallbackCopy(value){const t=document.createElement("textarea");t.value=value;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();try{document.execCommand("copy");toast("Analysis outline copied")}catch(e){toast("Copy unavailable")}t.remove();}
   function showInfo(){toast("21 parameters across D1, D9, D10, Dasha and transit. Dig Bala is assessed independently; Shadbala is excluded.");}
   function toast(message){let el=overlay.querySelector(".ja-lagna-toast");if(!el){el=document.createElement("div");el.className="ja-lagna-toast";overlay.appendChild(el);}el.textContent=message;el.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{el.hidden=true},3200);}
-  function open(){if(!overlay)build();previousFocus=document.activeElement;overlay.hidden=false;document.body.style.overflow="hidden";const close=overlay.querySelector("[data-close]");if(close)close.focus();}
+  function open(){if(!overlay)build();syncChartSelector();previousFocus=document.activeElement;overlay.hidden=false;document.body.style.overflow="hidden";const close=overlay.querySelector("[data-close]");if(close)close.focus();}
   function closeWindow(){if(!overlay||overlay.hidden)return;overlay.hidden=true;document.body.style.overflow="";if(maximized){maximized=false;windowEl.classList.remove("is-maximized")}if(previousFocus&&previousFocus.focus)previousFocus.focus();}
   function toggle(){if(!overlay||overlay.hidden)open();else closeWindow();}
   function setData(data){
@@ -83,6 +109,7 @@
       const node=overlay.querySelector('[data-field="'+key+'"]');if(node)node.textContent=String(data.fields[key]);
     });
   }
+  window.addEventListener("ja-transit-charts-changed",syncChartSelector);
   document.addEventListener("keydown",e=>{
     const t=e.target,editing=t&&(t.isContentEditable||(t.closest&&t.closest('input,textarea,select,[contenteditable="true"],[role="textbox"]')));
     if(editing||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.repeat||e.isComposing)return;
