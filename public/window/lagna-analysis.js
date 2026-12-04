@@ -41,7 +41,7 @@
   let overlay,windowEl,main,active="identification",maximized=false,previousFocus=null;
   function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
   function sectionMarkup(s){
-    const cards=s.items.map((item,i)=>'<article class="ja-lagna-card"><div class="ja-lagna-card-head"><span class="ja-lagna-card-index">'+String(i+1).padStart(2,"0")+'</span><h3>'+esc(item[0])+'</h3></div><div class="ja-lagna-card-fields">'+item[2].map(label=>'<div class="ja-lagna-field"><span class="ja-lagna-field-label">'+esc(label)+'</span><span class="ja-lagna-pending">Awaiting chart data</span></div>').join("")+'</div></article>').join("");
+    const cards=s.items.map((item,i)=>'<article class="ja-lagna-card"><div class="ja-lagna-card-head"><span class="ja-lagna-card-index">'+String(i+1).padStart(2,"0")+'</span><h3>'+esc(item[0])+'</h3></div><div class="ja-lagna-card-fields">'+item[2].map(label=>'<div class="ja-lagna-field"><span class="ja-lagna-field-label">'+esc(label)+'</span><span class="ja-lagna-pending" data-field="'+esc(item[0]+'::'+label)+'">Awaiting chart data</span></div>').join("")+'</div></article>').join("");
     return '<section class="ja-lagna-section" id="ja-lagna-section-'+s.id+'"><div class="ja-lagna-section-head"><span class="ja-lagna-section-title"><span class="ja-lagna-section-number">'+s.n+'</span><span><strong>'+esc(s.title)+'</strong><small>'+esc(s.sub)+'</small></span></span></div><div class="ja-lagna-cards">'+cards+'</div></section>';
   }
   function build(){
@@ -66,6 +66,14 @@
       syncChartSelector();
     });
     overlay.addEventListener("keydown",e=>{if(e.key==="Tab"){const f=overlay.querySelectorAll('button:not([disabled])');if(!f.length)return;const first=f[0],last=f[f.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
+  }
+  function refreshFromActiveChart(){
+    const registry=window.JupiterTransitTimelineCharts;
+    const charts=registry&&typeof registry.getCharts==="function"?registry.getCharts():[];
+    const id=registry&&typeof registry.getActiveId==="function"?registry.getActiveId():"";
+    const selected=charts.find(chart=>chart.id===id);
+    const fields=selected&&selected.snapshot&&selected.snapshot.lagnaAnalysisFields;
+    if(fields)setData({fields});
   }
   function syncChartSelector(){
     if(!overlay)return;
@@ -99,6 +107,7 @@
       current.hidden=false;
       current.textContent=selected.title||"Research Kundali";
     }
+    refreshFromActiveChart();
   }
   function jumpTo(id){
     const target=$("ja-lagna-section-"+id);if(!target)return;active=id;
@@ -111,7 +120,7 @@
   function fallbackCopy(value){const t=document.createElement("textarea");t.value=value;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();try{document.execCommand("copy");toast("Analysis outline copied")}catch(e){toast("Copy unavailable")}t.remove();}
   function showInfo(){toast("21 parameters across D1, D9, D10, Dasha and transit. Dig Bala is assessed independently; Shadbala is excluded.");}
   function toast(message){let el=overlay.querySelector(".ja-lagna-toast");if(!el){el=document.createElement("div");el.className="ja-lagna-toast";overlay.appendChild(el);}el.textContent=message;el.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{el.hidden=true},3200);}
-  function open(){if(!overlay)build();syncChartSelector();previousFocus=document.activeElement;overlay.hidden=false;document.body.style.overflow="hidden";const close=overlay.querySelector("[data-close]");if(close)close.focus();}
+  function open(){if(!overlay)build();syncChartSelector();refreshFromActiveChart();previousFocus=document.activeElement;overlay.hidden=false;document.body.style.overflow="hidden";const close=overlay.querySelector("[data-close]");if(close)close.focus();}
   function closeWindow(){if(!overlay||overlay.hidden)return;overlay.hidden=true;document.body.style.overflow="";if(maximized){maximized=false;windowEl.classList.remove("is-maximized")}if(previousFocus&&previousFocus.focus)previousFocus.focus();}
   function toggle(){if(!overlay||overlay.hidden)open();else closeWindow();}
   function setData(data){
@@ -119,7 +128,7 @@
     const values={lagna:data.lagna||data.ascendant,lord:data.lagnaLord||data.lord};
     Object.keys(values).forEach(key=>{const node=overlay.querySelector('[data-summary="'+key+'"]');if(node&&values[key])node.textContent=String(values[key]);});
     if(data.fields&&typeof data.fields==="object")Object.keys(data.fields).forEach(key=>{
-      const node=overlay.querySelector('[data-field="'+key+'"]');if(node)node.textContent=String(data.fields[key]);
+      overlay.querySelectorAll("[data-field]").forEach(node=>{if(node.getAttribute("data-field")===key)node.textContent=String(data.fields[key]);});
     });
   }
   window.addEventListener("ja-transit-charts-changed",syncChartSelector);
