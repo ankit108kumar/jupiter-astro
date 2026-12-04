@@ -52,6 +52,7 @@ window.JA_LK_FUNDAMENTAL_RULES_PROMISE = window.JA_LK_FUNDAMENTAL_RULES_PROMISE 
 <link rel="stylesheet" href="/css/ja-info-toast.css?v=20261127-7">
 <script src="/ja-info-toast.js?v=20261127-7"></script>
 <link rel="stylesheet" href="/window/library-preview.css">
+<link rel="stylesheet" href="/window/lagna-analysis.css?v=20261204-1">
 <link rel="stylesheet" href="/window/library-drive.css">
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
@@ -628,6 +629,12 @@ window.JA_LK_FUNDAMENTAL_RULES_PROMISE = window.JA_LK_FUNDAMENTAL_RULES_PROMISE 
       <button class="btn" type="submit">Generate Kundali ⚝</button>
     </form>
   </section>
+
+  <div style="display:flex;justify-content:flex-end;margin:10px 0 14px;">
+    <button type="button" class="btn ghost" id="jaLagnaOpenBtn" title="Open Lagna Analysis (P)">
+      <span aria-hidden="true">✧</span> Lagna Analysis <kbd class="ja-p-key">P</kbd>
+    </button>
+  </div>
 
   <!-- MOUNT TARGET FOR PRIMARY CHART -->
   <div id="mainChartResult" aria-busy="true">
@@ -10370,6 +10377,7 @@ const result = section === 'planets'
     },true);
   })();
   </script>
+  <script src="/window/lagna-analysis.js?v=20261204-1" defer></script>
   <script src="/window/saved-records-panel.js?v=20261128-3" defer></script>
 </body>
 </html>
