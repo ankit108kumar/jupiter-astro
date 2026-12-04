@@ -41,7 +41,7 @@
   let overlay,windowEl,main,active="identification",maximized=false,previousFocus=null;
   function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
   function sectionMarkup(s){
-    const cards=s.items.map((item,i)=>'<article class="ja-lagna-card"><div class="ja-lagna-card-head"><span class="ja-lagna-card-index">'+String(i+1).padStart(2,"0")+'</span><div><h3>'+esc(item[0])+'</h3><p>'+esc(item[1])+'</p></div></div>'+item[2].map(label=>'<div class="ja-lagna-field"><span class="ja-lagna-field-label">'+esc(label)+'</span><span class="ja-lagna-pending">Awaiting chart data</span></div>').join("")+'</article>').join("");
+    const cards=s.items.map((item,i)=>'<article class="ja-lagna-card"><div class="ja-lagna-card-head"><span class="ja-lagna-card-index">'+String(i+1).padStart(2,"0")+'</span><h3>'+esc(item[0])+'</h3></div><div class="ja-lagna-card-fields">'+item[2].map(label=>'<div class="ja-lagna-field"><span class="ja-lagna-field-label">'+esc(label)+'</span><span class="ja-lagna-pending">Awaiting chart data</span></div>').join("")+'</div></article>').join("");
     return '<section class="ja-lagna-section" id="ja-lagna-section-'+s.id+'"><button class="ja-lagna-section-head" type="button" data-section-toggle="'+s.id+'" aria-expanded="'+(s.id==="identification"||s.id==="lord")+'"><span class="ja-lagna-section-title"><span class="ja-lagna-section-number">'+s.n+'</span><span><strong>'+esc(s.title)+'</strong><small>'+esc(s.sub)+'</small></span></span><span class="ja-lagna-chevron">⌄</span></button><div class="ja-lagna-cards" '+(s.id==="identification"||s.id==="lord"?"":"hidden")+'>'+cards+'</div></section>';
   }
   function build(){
