@@ -7278,15 +7278,7 @@ if (offsetInput) {
           container: ddoContainer,
           kData: kData,
           evalMs: currentEvalMs,
-
-          helpers: {
-            subPeriods: subPeriods,
-            getVargaItems: getVargaItems,
-            houseFrom: houseFrom,
-            houseLord: houseLord,
-            vimOrder: VIM_ORDER,
-            planets: PL.map(([planet]) => planet)
-          }
+          helpers: ddoHelpers
         });
       }
 
@@ -7696,6 +7688,26 @@ document.getElementById(`${prefix}-lkMonthlyDuration`).textContent =
   if (typeof activeChartsRegistry !== 'undefined') {
     activeChartsRegistry.set(prefix, {
       refreshCurrentTab: () => openTab(activeTabKey)
+    });
+  }
+
+  // Prepare the full Detailed Dasha Overview immediately with the chart.
+  // This starts while the user is viewing the Overview tab, not on first Dasha-tab click.
+  const ddoHelpers = {
+    subPeriods: subPeriods,
+    getVargaItems: getVargaItems,
+    houseFrom: houseFrom,
+    houseLord: houseLord,
+    vimOrder: VIM_ORDER,
+    planets: PL.map(([planet]) => planet)
+  };
+  const ddoContainer = document.getElementById(`${prefix}-dashatree`);
+  if (ddoContainer && window.DetailedDashaOverview) {
+    window.DetailedDashaOverview.mount({
+      container: ddoContainer,
+      kData: kData,
+      evalMs: currentEvalMs,
+      helpers: ddoHelpers
     });
   }
 
