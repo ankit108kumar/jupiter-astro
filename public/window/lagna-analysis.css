@@ -275,3 +275,26 @@
  .ja-lagna-window .ja-lagna-field{gap:6px}
  .ja-lagna-window .ja-lagna-field-label,.ja-lagna-window .ja-lagna-pending{font-size:10px}
 }
+
+
+/* Slim, translucent muted scrollbar on the right edge of the analysis content */
+.ja-lagna-window .ja-lagna-content{
+  overflow-y:auto;
+  overflow-x:hidden;
+  scrollbar-width:thin;
+  scrollbar-color:color-mix(in srgb,var(--la-muted) 42%,transparent) transparent;
+  scrollbar-gutter:stable;
+}
+.ja-lagna-window .ja-lagna-content::-webkit-scrollbar{width:7px}
+.ja-lagna-window .ja-lagna-content::-webkit-scrollbar-track{background:transparent}
+.ja-lagna-window .ja-lagna-content::-webkit-scrollbar-thumb{
+  background:color-mix(in srgb,var(--la-muted) 38%,transparent);
+  border:2px solid transparent;
+  background-clip:padding-box;
+  border-radius:20px;
+}
+.ja-lagna-window .ja-lagna-content::-webkit-scrollbar-thumb:hover{
+  background:color-mix(in srgb,var(--la-muted) 58%,transparent);
+  border:1px solid transparent;
+  background-clip:padding-box;
+}
