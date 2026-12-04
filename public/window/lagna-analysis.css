@@ -340,3 +340,13 @@
  #jaLagnaOverlay .ja-lagna-body{display:block;overflow:visible}
  #jaLagnaOverlay .ja-lagna-content{height:auto;overflow:visible}
 }
+
+
+/* Responsive parameter-card grid: three columns on wide desktop */
+#jaLagnaOverlay .ja-lagna-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:700px) and (max-width:1199px){
+  #jaLagnaOverlay .ja-lagna-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:699px){
+  #jaLagnaOverlay .ja-lagna-cards{grid-template-columns:minmax(0,1fr)}
+}
