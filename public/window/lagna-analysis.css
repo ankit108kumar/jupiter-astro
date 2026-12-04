@@ -163,3 +163,52 @@
 .ja-lagna-chart-current[hidden],.ja-lagna-chart-picker label[hidden],.ja-lagna-chart-picker select[hidden]{display:none!important}
 .ja-lagna-sidebar-note{margin-top:auto}
 @media(max-width:900px){.ja-lagna-chart-picker{margin-bottom:10px}}
+
+
+/* Full-width Lagna Analysis layout; chart context stays in the content header */
+.ja-lagna-body{display:block;min-width:0;width:100%}
+.ja-lagna-sidebar{display:none!important}
+.ja-lagna-content{width:100%;min-width:0}
+.ja-lagna-topline{align-items:center}
+.ja-lagna-chart-picker{display:flex;align-items:center;gap:9px;flex:none;margin:0 0 0 auto;padding:0;border:0;background:transparent;min-width:220px;max-width:min(360px,42%)}
+.ja-lagna-chart-picker label{margin:0;color:var(--la-ink);font-size:12px;font-weight:700;white-space:nowrap}
+.ja-lagna-chart-picker select{width:min(300px,100%);min-height:38px;font-size:12px}
+.ja-lagna-chart-current{margin:0;color:var(--la-ink);font-size:13px;font-weight:700;text-align:right}
+.ja-lagna-chart-picker select[hidden],.ja-lagna-chart-picker label[hidden],.ja-lagna-chart-current[hidden]{display:none!important}
+
+/* Match typography, translucent surface and information hierarchy of the Zodiac Sign card */
+.ja-lagna-window{
+  font-family:var(--font-body,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);
+  font-size:14.4px;
+  background:color-mix(in srgb,var(--surface) 90%,transparent);
+}
+.ja-lagna-window .ja-lagna-titlebar,
+.ja-lagna-window .ja-lagna-top,
+.ja-lagna-window .ja-lagna-summary,
+.ja-lagna-window .ja-lagna-method,
+.ja-lagna-window .ja-lagna-section,
+.ja-lagna-window .ja-lagna-card,
+.ja-lagna-window .ja-lagna-chart-picker{
+  background:color-mix(in srgb,var(--surface) 90%,transparent);
+}
+.ja-lagna-window .ja-lagna-top{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.ja-lagna-window .ja-lagna-heading{font-family:var(--font-display,inherit);font-size:25px}
+.ja-lagna-window .ja-lagna-subtitle,
+.ja-lagna-window .ja-lagna-card p,
+.ja-lagna-window .ja-lagna-field-label,
+.ja-lagna-window .ja-lagna-summary-hint,
+.ja-lagna-window .ja-lagna-method p{font-size:14px;color:var(--la-ink);opacity:1}
+.ja-lagna-window .ja-lagna-card h3{font-size:15px}
+.ja-lagna-window .ja-lagna-field{padding:7px 0}
+.ja-lagna-window .ja-lagna-pending{font-size:11px}
+.ja-lagna-window .ja-lagna-section-head strong{font-size:15px}
+.ja-lagna-window .ja-lagna-section-head small{font-size:12px;color:var(--la-ink);opacity:1}
+.ja-lagna-window .ja-lagna-chart-picker{border:1px solid var(--la-line);border-radius:10px;padding:7px 10px}
+.ja-lagna-window .ja-lagna-chart-picker label{font-size:12px}
+.ja-lagna-window .ja-lagna-chart-picker select{font-family:inherit;font-size:13px;background:var(--surface);color:var(--ink)}
+@media(max-width:700px){
+ .ja-lagna-topline{align-items:flex-start;flex-direction:column}
+ .ja-lagna-chart-picker{margin:10px 0 0;max-width:100%;width:100%;justify-content:space-between}
+ .ja-lagna-chart-picker select{flex:1;width:auto}
+ .ja-lagna-chart-current{text-align:left}
+}
