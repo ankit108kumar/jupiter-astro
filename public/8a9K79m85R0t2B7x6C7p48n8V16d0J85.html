@@ -6774,6 +6774,50 @@ async function renderKundaliComponent(
     id: prefix,
     getSnapshot: () => ({
       chartId: prefix,
+      lagnaAnalysisFields: (() => {
+        const f = {};
+        const set = (card, label, value) => { f[card + '::' + label] = value == null || value === '' ? '—' : String(value); };
+        const asc = kData.ascSign, ascLon = kData.ch.asc, ascNak = nakOfPosition({lon:ascLon});
+        const lord = houseLord(asc,kData.pos1,kData.deg), lp = kData.ch.planets[lord], ls = kData.pos1[lord];
+        const lh = houseFrom(ls,asc), ln = nakOfPosition(lp), ld = dignity(lord,ls);
+        const owned = [];
+        for(let h=1;h<=12;h++) if(houseLord((asc+h-1)%12,kData.pos1,kData.deg)===lord) owned.push(ordinal(h));
+        const karaka = kData.karakas.find(x=>x.planet===lord);
+        const occupants = PL.map(x=>x[0]).filter(p=>kData.pos1[p]===asc);
+        const conjunctions = PL.map(x=>x[0]).filter(p=>p!==lord&&kData.pos1[p]===ls);
+        const chain=[],seen=new Set();let cursor=lord;
+        while(cursor&&!seen.has(cursor)&&chain.length<12){seen.add(cursor);chain.push(cursor);cursor=houseLord(kData.pos1[cursor],kData.pos1,kData.deg);}
+        const navAsc=vargaSign(ascLon,9),d10Asc=vargaSign(ascLon,10);
+        const navLord=navamsaOfPosition(lp),d10Lord=vargaSign(lp.lon,10);
+        const gap=Math.abs(lp.lon-kData.ch.planets.Sun.lon),sunGap=Math.min(gap,360-gap);
+        const dasha=dashaChain(kData.md.list,currentEvalMs,365.25).slice(0,3).map(x=>x.lord);
+        const dig={Sun:'South · 10th house',Mars:'South · 10th house',Moon:'North · 4th house',Venus:'North · 4th house',Jupiter:'East · 1st house',Mercury:'East · 1st house',Saturn:'West · 7th house'};
+        const deg=x=>dms((x%360+360)%360%30);
+        set('Lagna Sign','Ascendant sign',SIGNS[asc][0]);set('Lagna Sign','Sign lord',SIGN_LORD[asc]);
+        set('Lagna Sign','Element',['Fire','Earth','Air','Water'][asc%4]);set('Lagna Sign','Modality',['Movable','Fixed','Dual'][asc%3]);
+        set('Lagna Degree','Degree · minute · second',deg(ascLon));set('Lagna Degree','Absolute longitude',dms(ascLon));
+        set('Lagna Nakshatra','Nakshatra',NAK[ascNak.i][0]);set('Lagna Nakshatra','Pada',ascNak.pada);set('Lagna Nakshatra','Nakshatra lord',NAK[ascNak.i][1]);set('Lagna Nakshatra','Pada Navamsa',SIGNS[navamsaOf(ascLon)][0]);
+        set('Lagna Navamsa','Navamsa sign',SIGNS[navAsc][0]);set('Lagna Navamsa','Navamsa sign lord',SIGN_LORD[navAsc]);
+        set('Lagna Lord','Planet identity',lord);set('Lagna Lord','Houses owned',owned.join(', '));set('Lagna Lord','Natural benefic / malefic nature','Classification not yet mapped');set('Lagna Lord','Functional benefic / malefic nature','Based on lordship; interpretive classification pending');set('Lagna Lord','Chara Karaka status',karaka?karaka.code+' · '+karaka.name:'Not a Chara Karaka');
+        set('Lagna Lord Placement','House and sign',ordinal(lh)+' house · '+SIGNS[ls][0]);set('Lagna Lord Placement','Exact longitude',deg(lp.lon));set('Lagna Lord Placement','Nakshatra and Pada',NAK[ln.i][0]+' · Pada '+ln.pada);set('Lagna Lord Placement','Direct / retrograde',lp.retro?'Retrograde':'Direct');
+        set('Lagna Lord Dignity','Exalted / debilitated / own / Mooltrikona',ld?ld[1]:'No exaltation, debilitation or own-sign status');set('Lagna Lord Dignity','Friend / neutral / enemy sign','Relationship table not connected');set('Lagna Lord Dignity','Neecha Bhanga conditions',ld&&ld[0]==='deb'?'Cancellation assessment pending':'Not applicable / not assessed');
+        set('Lagna Lord SAV & BAV','SAV of occupied sign',kData.av.sav[ls]);set('Lagna Lord SAV & BAV','BAV of Lagna lord',kData.av.bav[lord]?.[ls]);set('Lagna Lord SAV & BAV','BAV of Jupiter',kData.av.bav.Jupiter?.[ls]);
+        set('Lagna Lord Dig Bala','Maximum / zero / intermediate',dig[lord]||'Directional rule not configured');set('Lagna Lord Dig Bala','Directional reference',dig[lord]||'Not configured');set('Lagna Lord Dig Bala','Dig Bala value (if calculated)','Not calculated by current engine');
+        set('Lagna Lord Combustion','Combustion status',kData.combust[lord]?'Combust':'Not combust');set('Lagna Lord Combustion','Angular distance from Sun',deg(sunGap));set('Lagna Lord Combustion','Applicable threshold',COMBUST[lord]?COMBUST[lord].join('° / ')+'°':'No threshold');
+        set('Lagna Lord Aspects','Aspects received','Aspect calculation not yet connected');set('Lagna Lord Aspects','Aspects cast','Aspect calculation not yet connected');set('Lagna Lord Aspects','Influencing planets and their nature','Aspect calculation not yet connected');
+        set('Conjunctions','Conjoining planets',conjunctions.join(', ')||'None');set('Conjunctions','Natural / functional nature','Classification not yet mapped');set('Conjunctions','Degree difference',conjunctions.map(p=>p+' '+deg(Math.abs(kData.ch.planets[p].lon-lp.lon))).join('; ')||'—');set('Conjunctions','Graha Yuddha, if applicable','War detection not yet connected');
+        const disp=houseLord(ls,kData.pos1,kData.deg);set('Dispositor','Dispositor identity',disp);set('Dispositor','Sign and house',SIGNS[kData.pos1[disp]][0]+' · '+ordinal(houseFrom(kData.pos1[disp],asc))+' house');set('Dispositor','Dignity and condition',(dignity(disp,kData.pos1[disp])||['','Not classified'])[1]);set('Dispositor','Aspects and conjunctions','Relationship analysis pending');
+        set('Dispositor Chain','Complete dispositor chain',chain.join(' → '));set('Dispositor Chain','Dignity and placement at each link',chain.map(p=>p+' · '+SIGNS[kData.pos1[p]][0]).join(' → '));set('Dispositor Chain','Final dispositor / mutual dispositorship',cursor?'Cycle involving '+cursor:'Endpoint: '+chain[chain.length-1]);
+        set('Planets in Lagna','Planet identity',occupants.join(', ')||'None');set('Planets in Lagna','Natural benefic / malefic nature','Classification not yet mapped');set('Planets in Lagna','Sign dignity',occupants.map(p=>p+': '+((dignity(p,asc)||['','Not classified'])[1])).join('; ')||'—');set('Planets in Lagna','House ownership and functional nature','See individual planet lordships');set('Planets in Lagna','Chara Karaka status',occupants.map(p=>{const x=kData.karakas.find(v=>v.planet===p);return x?p+': '+x.code:p+': —';}).join('; ')||'—');set('Planets in Lagna','Degree and Nakshatra / Pada',occupants.map(p=>{const n=nakOfPosition(kData.ch.planets[p]);return p+' '+deg(kData.ch.planets[p].lon)+' · '+NAK[n.i][0]+' '+n.pada;}).join('; ')||'—');
+        ['Occupant Dig Bala','Maximum / zero / intermediate','Directional strength not yet calculated'],['Occupant Dig Bala','Directional reference','Not yet connected'],['Occupant Dig Bala','Dig Bala value (if calculated)','Not calculated'],['Occupant Aspects & Conjunctions','Aspects received and cast','Aspect calculation not yet connected'],['Occupant Aspects & Conjunctions','Conjoining planets','See Lagna occupants and sign placements'],['Occupant Aspects & Conjunctions','Benefic / malefic influences','Classification not yet mapped'],['Occupant Aspects & Conjunctions','Graha Yuddha, if applicable','War detection not yet connected']
+        .forEach(([c,l,v])=>set(c,l,v));
+        set('D9 · Navamsa Confirmation','Navamsa sign and dignity',SIGNS[navLord][0]+' · '+((dignity(lord,navLord)||['','Not classified'])[1]));set('D9 · Navamsa Confirmation','House placement',ordinal(houseFrom(navLord,navAsc))+' house');set('D9 · Navamsa Confirmation','Conjunctions and aspects','Relationship analysis pending');set('D9 · Navamsa Confirmation','Dispositor and overall condition','Dispositor: '+houseLord(navLord,kData.pos1,kData.deg));
+        set('D10 · Dashamsha Confirmation','Dashamsha sign and dignity',SIGNS[d10Lord][0]+' · '+((dignity(lord,d10Lord)||['','Not classified'])[1]));set('D10 · Dashamsha Confirmation','House placement',ordinal(houseFrom(d10Lord,d10Asc))+' house');set('D10 · Dashamsha Confirmation','Conjunctions and aspects','Relationship analysis pending');set('D10 · Dashamsha Confirmation','Dispositor and overall condition','Dispositor: '+houseLord(d10Lord,kData.pos1,kData.deg));
+        set('Dasha Connection','MD / AD lords',dasha.join(' – '));set('Dasha Connection','Relationship with Lagna and Lagna lord',dasha.map(p=>p+': '+(p===lord?'Lagna lord':'house '+ordinal(houseFrom(kData.pos1[p],asc)))).join('; '));set('Dasha Connection','Placement and house ownership',dasha.map(p=>p+' · '+SIGNS[kData.pos1[p]][0]+' · '+ordinal(houseFrom(kData.pos1[p],asc))+' house').join('; '));set('Dasha Connection','Conjunctions and aspects','Dasha aspect links not yet connected');
+        set('Transit Influence','Transits over / aspecting Lagna','Transit aspect analysis not yet connected');set('Transit Influence','Transits over / aspecting Lagna lord','Transit aspect analysis not yet connected');set('Transit Influence','Influence on Lagna occupants','Transit influence analysis not yet connected');set('Transit Influence','Jupiter, Saturn, Rahu and Ketu connections','Transit analysis not yet connected');
+        return f;
+      })(),
+
       evalMs: currentEvalMs,
       chartTitle: title + (recordId ? ' (' + recordId + ')' : ''),
       janmaRashi: SIGNS[kData.moonSign][0],
