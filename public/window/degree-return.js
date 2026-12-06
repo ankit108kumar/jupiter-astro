@@ -159,7 +159,7 @@
     windowEl.querySelector("[data-jdr-reference-planet]").addEventListener("change", updateSummary);
     windowEl.querySelector("[data-jdr-custom-sign]").addEventListener("change", updateSummary);
     windowEl.querySelector("[data-jdr-planet-list]").addEventListener("change", updatePlanetSummary);
-    windowEl.querySelector("[data-jdr-planet-list]").addEventListener("click", handlePlanetAction);
+    windowEl.addEventListener("click", handlePlanetAction);
     windowEl.querySelectorAll("[data-jdr-degree],[data-jdr-minute],[data-jdr-second]").forEach(function (input) {
       input.addEventListener("change", updateSummary);
     });
