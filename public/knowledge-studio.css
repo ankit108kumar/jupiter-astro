@@ -191,3 +191,6 @@ body{font-size:15px;line-height:1.55}
 .ks-record-field input:not([type=checkbox]),.ks-record-field textarea{font-size:14px;padding:11px 12px}
 .ks-record-field textarea{font-size:12px}
 @media(max-width:680px){.ks-rich-canvas{padding:18px!important;font-size:14px!important}.ks-rich-toolbar{align-items:flex-start}.ks-rich-help{display:none}}
+
+.ks-rich-canvas table tr:first-child td{background:#f8eddf;font-weight:800;color:#694b2d}
+.ks-rich-canvas td:focus{outline:2px solid rgba(189,129,46,.35);outline-offset:-2px}
