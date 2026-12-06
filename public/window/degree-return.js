@@ -205,7 +205,7 @@
     if (!button) return;
     if (button.dataset.jdrAction === "add-planet") {
       var list = windowEl.querySelector("[data-jdr-planet-list]");
-      var rows = list.querySelectorAll("[data-jdr-planet-row]");
+      var rows = Array.from(list.querySelectorAll("[data-jdr-planet-row]"));
       if (rows.length >= 9) {
         windowEl.querySelector("[data-jdr-notice]").textContent = "All nine planetary search slots are already in use.";
         return;
@@ -331,24 +331,8 @@
 
   function restoreChartConfig(chart) {
     if (!windowEl || !chart) return;
-    var config = chartConfigs[chart.id];
-    if (!config) {
-      var birth = chart.snapshot && chart.snapshot.birthDateTime;
-      var from = windowEl.querySelector("[data-jdr-from]");
-      var to = windowEl.querySelector("[data-jdr-to]");
-      if (birth && birth.year && birth.month && birth.day) {
-        from.value = formatLocalDateTime(birth);
-        to.value = formatLocalDateTime(addNinetyYears(birth));
-      } else {
-        from.value = "";
-        to.value = "";
-      }
-      activeConfigChartId = chart.id;
-      updateConditionalFields();
-      refreshPlanetRows();
-      updateSummary();
-      return;
-    }
+    var config = chartConfigs[chart.id] || {};
+    var birth = chart.snapshot && chart.snapshot.birthDateTime;
     windowEl.querySelector("[data-jdr-birth-point]").value = config.birthPoint || "same-planet";
     windowEl.querySelector("[data-jdr-rashi-mode]").value = config.rashiMode || "same";
     windowEl.querySelector("[data-jdr-reference-planet]").value = config.referencePlanet || "Sun";
@@ -357,8 +341,20 @@
     windowEl.querySelector("[data-jdr-degree]").value = config.degree == null ? "7" : config.degree;
     windowEl.querySelector("[data-jdr-minute]").value = config.minute == null ? "19" : config.minute;
     windowEl.querySelector("[data-jdr-second]").value = config.second == null ? "15" : config.second;
-    windowEl.querySelector("[data-jdr-from]").value = config.from || "";
-    windowEl.querySelector("[data-jdr-to]").value = config.to || "";
+
+    var from = windowEl.querySelector("[data-jdr-from]");
+    var to = windowEl.querySelector("[data-jdr-to]");
+    if (Object.prototype.hasOwnProperty.call(config, "from")) {
+      from.value = config.from || "";
+      to.value = config.to || "";
+    } else if (birth && birth.year && birth.month && birth.day) {
+      from.value = formatLocalDateTime(birth);
+      to.value = formatLocalDateTime(addNinetyYears(birth));
+    } else {
+      from.value = "";
+      to.value = "";
+    }
+
     var list = windowEl.querySelector("[data-jdr-planet-list]");
     list.replaceChildren();
     (config.planets && config.planets.length ? config.planets : [{ planet: "Saturn", orb: "1" }]).slice(0, 9).forEach(function (item, index) {
