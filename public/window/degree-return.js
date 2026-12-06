@@ -147,6 +147,13 @@
     });
     var dragHandle = windowEl.querySelector("[data-jdr-drag-handle]");
     dragHandle.addEventListener("pointerdown", startDragging);
+    installDragging();
+    windowEl.querySelector("[data-jdr-transit-planet]").addEventListener("change", updateSummary);
+    windowEl.querySelector("[data-jdr-reference-planet]").addEventListener("change", updateSummary);
+    windowEl.querySelector("[data-jdr-custom-sign]").addEventListener("change", updateSummary);
+    windowEl.querySelectorAll("[data-jdr-degree],[data-jdr-minute],[data-jdr-second]").forEach(function (input) {
+      input.addEventListener("change", updateSummary);
+    });
     updateConditionalFields();
     syncChartSelector();
   }
