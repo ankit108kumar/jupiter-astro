@@ -159,7 +159,6 @@
   }
   async function loadLibrary() {
     try {
-      const data = await api("/api/knowledge/read?id=house-significations");
       // The registry is intentionally fixed in the server API. The public index
       // supplies metadata only; it never grants access to arbitrary repository paths.
       const response = await api("/api/knowledge/catalog");
