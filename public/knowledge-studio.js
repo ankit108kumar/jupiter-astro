@@ -56,6 +56,43 @@
   function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   }
+  function htmlToMarkdown(root) {
+    function inline(node) {
+      if (node.nodeType === Node.TEXT_NODE) return node.nodeValue.replace(/\\|/g, "\\\\|");
+      if (node.nodeType !== Node.ELEMENT_NODE) return "";
+      const tag = node.tagName.toLowerCase();
+      const inner = Array.from(node.childNodes).map(inline).join("");
+      if (tag === "br") return "<br>";
+      if (tag === "strong" || tag === "b") return "**" + inner + "**";
+      if (tag === "em" || tag === "i") return "*" + inner + "*";
+      if (tag === "u") return "<u>" + inner + "</u>";
+      if (tag === "code") return "`" + inner + "`";
+      if (tag === "a") return inner;
+      return inner;
+    }
+    function block(node) {
+      if (node.nodeType === Node.TEXT_NODE) return node.nodeValue.trim() ? node.nodeValue : "";
+      if (node.nodeType !== Node.ELEMENT_NODE) return "";
+      const tag = node.tagName.toLowerCase();
+      if (tag === "table") {
+        const rows = Array.from(node.querySelectorAll("tr"));
+        if (!rows.length) return "";
+        const cells = row => Array.from(row.children).map(cell => inline(cell).replace(/\|/g, "\\\\|").replace(/\r?\n/g, "<br>"));
+        const first = cells(rows[0]);
+        const output = ["| " + first.join(" | ") + " |", "| " + first.map(() => "---").join(" | ") + " |"];
+        rows.slice(1).forEach(row => output.push("| " + cells(row).join(" | ") + " |"));
+        return output.join("\n");
+      }
+      if (tag === "ul" || tag === "ol") {
+        return Array.from(node.children).map((li, i) => (tag === "ul" ? "- " : (i + 1) + ". ") + Array.from(li.childNodes).map(child => child.nodeType === Node.ELEMENT_NODE && ["ul","ol"].includes(child.tagName.toLowerCase()) ? block(child) : inline(child)).join("")).join("\n");
+      }
+      const content = Array.from(node.childNodes).map(child => child.nodeType === Node.ELEMENT_NODE && /^(p|div|h[1-6]|blockquote|ul|ol|table)$/.test(child.tagName.toLowerCase()) ? block(child) : inline(child)).join("");
+      if (/^h[1-6]$/.test(tag)) return "#".repeat(Number(tag[1])) + " " + content;
+      if (tag === "p" || tag === "div" || tag === "blockquote") return content;
+      return content;
+    }
+    return Array.from(root.children).map(block).filter(Boolean).join("\n\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+  }
   function markdownToHTML(source) {
     const lines = String(source).split(/\r?\n/);
     let html = "", inCode = false, inList = false, inTable = false;
@@ -359,8 +396,24 @@
   els.editor.addEventListener("input", () => {
     state.dirty = els.editor.value !== state.original;
     setDirty(state.dirty); updateCounts();
-    if (state.mode === "rich" && state.selected && state.selected.format === "md") els.preview.innerHTML = markdownToHTML(els.editor.value);
     if (state.mode === "records") renderRecordEditor();
+  });
+  els.preview.addEventListener("input", () => {
+    if (!state.selected || state.selected.format !== "md") return;
+    els.editor.value = htmlToMarkdown(els.preview);
+    state.dirty = els.editor.value !== state.original;
+    setDirty(state.dirty); updateCounts();
+  });
+  $("richToolbar").addEventListener("mousedown", event => {
+    if (event.target.closest("button")) event.preventDefault();
+  });
+  $("richToolbar").addEventListener("click", event => {
+    const button = event.target.closest("[data-command]");
+    if (!button) return;
+    els.preview.focus();
+    const command = button.dataset.command;
+    document.execCommand(command, false, button.dataset.value || null);
+    els.preview.dispatchEvent(new Event("input", { bubbles:true }));
   });
   document.querySelectorAll(".ks-mode").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
   els.save.addEventListener("click", save);
