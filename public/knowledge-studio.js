@@ -246,7 +246,7 @@
     els.branch.textContent = "Loading…";
     message("Loading the latest committed version…", "");
     try {
-      const data = await api("/api/knowledge/read?id=" + encodeURIComponent(id));
+      const data = await api("/api/knowledge?action=read&id=" + encodeURIComponent(id));
       state.content = data.content;
       state.original = data.content;
       state.sha = data.sha;
@@ -274,7 +274,7 @@
     try {
       // The registry is intentionally fixed in the server API. The public index
       // supplies metadata only; it never grants access to arbitrary repository paths.
-      const response = await api("/api/knowledge/catalog");
+      const response = await api("/api/knowledge?action=catalog");
       state.datasets = response.datasets;
       els.branch.textContent = response.branch || "main";
       renderNav();
@@ -303,7 +303,7 @@
     state.loading = true; els.save.disabled = true; els.reload.disabled = true;
     message("Saving a new GitHub revision…", "");
     try {
-      const data = await api("/api/knowledge/save", { method:"POST", body:JSON.stringify({ id:state.selected.id, content:els.editor.value, sha:state.sha, message:"Updated through Knowledge Studio" }) });
+      const data = await api("/api/knowledge?action=save", { method:"POST", body:JSON.stringify({ id:state.selected.id, content:els.editor.value, sha:state.sha, message:"Updated through Knowledge Studio" }) });
       state.sha = data.sha;
       state.content = els.editor.value;
       state.original = els.editor.value;
@@ -327,7 +327,7 @@
     els.historyModal.hidden = false;
     els.historyList.innerHTML = '<div class="ks-loading">Loading revisions…</div>';
     try {
-      const data = await api("/api/knowledge/history?id=" + encodeURIComponent(state.selected.id));
+      const data = await api("/api/knowledge?action=history&id=" + encodeURIComponent(state.selected.id));
       state.history = data.history || [];
       if (!state.history.length) { els.historyList.innerHTML = '<div class="ks-loading">No revisions found.</div>'; return; }
       els.historyList.innerHTML = state.history.map(item => '<div class="ks-history-item"><span class="ks-history-mark">↶</span><div class="ks-history-detail"><strong>' + escapeHTML(item.message) + '</strong><small>' + escapeHTML(item.author) + (item.email ? " · " + escapeHTML(item.email) : "") + ' · ' + escapeHTML(item.date ? new Date(item.date).toLocaleString() : "Date unavailable") + ' · ' + escapeHTML(item.shortSha) + '</small></div><button class="ks-restore-btn" data-commit="' + escapeHTML(item.sha) + '">Restore</button></div>').join("");
@@ -339,7 +339,7 @@
     if (!state.selected) return;
     if (!confirm("Restore this historical version? The current file will be preserved in Git history, and restoration will create a new commit.")) return;
     try {
-      const data = await api("/api/knowledge/restore", { method:"POST", body:JSON.stringify({ id:state.selected.id, commitSha }) });
+      const data = await api("/api/knowledge?action=restore", { method:"POST", body:JSON.stringify({ id:state.selected.id, commitSha }) });
       els.historyModal.hidden = true;
       toast("Historical version restored. Reloading file…");
       await loadDataset(state.selected.id, true);
