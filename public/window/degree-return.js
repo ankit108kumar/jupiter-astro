@@ -11,7 +11,6 @@
   var previousBounds = null;
   var dragState = null;
   var authPrompt = null;
-  var chartList = [];
 
   function currentUser() {
     return window.jaAuthUser ||
@@ -216,7 +215,8 @@
     var actionButton = event.target.closest("[data-jdr-action]");
     if (!actionButton) return;
     var action = actionButton.getAttribute("data-jdr-action");
-    if (action === "close" || action === "minimize") close();
+    if (action === "close") close();
+    if (action === "minimize") minimize();
     if (action === "maximize") toggleMaximize();
     if (action === "find") showUiOnlyNotice();
   }
