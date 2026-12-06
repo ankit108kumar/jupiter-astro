@@ -2,7 +2,7 @@
 
 const {
   requireKnowledgeAdmin, DATASETS, getDataset, readGitHubFile,
-  writeGitHubFile, githubRequest
+  writeGitHubFile, githubRequest, getGitHubConfig
 } = require("../lib/knowledge-cms");
 
 function replyError(res, error) {
@@ -21,7 +21,7 @@ module.exports = async function handler(req, res) {
   try {
     const admin = await requireKnowledgeAdmin(req);
     const action = String(req.query && req.query.action || "").trim().toLowerCase();
-    const branch = String(process.env.GITHUB_BRANCH || "main").trim();
+    const branch = getGitHubConfig().branch;
 
     if (action === "catalog") {
       if (req.method !== "GET") return res.status(405).json({ success:false, error:"Method not allowed." });
