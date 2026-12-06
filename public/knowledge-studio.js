@@ -235,6 +235,7 @@
     let value;
     if (control.type === "checkbox") value = control.checked;
     else if (control.dataset.jsonType === "number") {
+      if (control.value.trim() === "") { toast("A numeric field cannot be empty."); return; }
       value = Number(control.value);
       if (!Number.isFinite(value)) { toast("Enter a valid number."); return; }
     } else value = control.value;
@@ -402,7 +403,7 @@
   document.querySelectorAll(".ks-mode").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
   els.save.addEventListener("click", save);
   els.reload.addEventListener("click", () => state.selected && loadDataset(state.selected.id, false));
-  els.discard.addEventListener("click", () => { if (!state.selected || !confirm("Discard all unsaved edits?")) return; els.editor.value = state.original; setDirty(false); updateCounts(); message("Unsaved changes discarded.", "ok"); });
+  els.discard.addEventListener("click", () => { if (!state.selected || !confirm("Discard all unsaved edits?")) return; els.editor.value = state.original; setDirty(false); updateCounts(); if (state.mode === "records") renderRecordEditor(); if (state.mode === "rich") els.preview.innerHTML = markdownToHTML(els.editor.value); message("Unsaved changes discarded.", "ok"); });
   els.formatBtn.addEventListener("click", formatJSON);
   els.historyBtn.addEventListener("click", loadHistory);
   $("closeHistory").addEventListener("click", () => els.historyModal.hidden = true);
