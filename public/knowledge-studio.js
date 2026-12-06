@@ -381,7 +381,8 @@
   els.recordEditor.addEventListener("change", event => {
     const control = event.target.closest("[data-json-value]");
     if (control) applyJsonControl(control);
-  });\n  els.editor.addEventListener("input", () => {
+  });
+  els.editor.addEventListener("input", () => {
     state.dirty = els.editor.value !== state.original;
     setDirty(state.dirty); updateCounts();
     if (state.mode === "records") renderRecordEditor();
