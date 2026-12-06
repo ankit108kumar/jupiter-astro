@@ -194,19 +194,19 @@
       const collection = getAtPath(doc, state.recordCollection);
       const record = Array.isArray(collection) ? collection[Number(state.recordKey)] : collection[state.recordKey];
       const form = els.recordEditor;
-      if (record && typeof record === "object" && !Array.isArray(record)) {
-        form.querySelectorAll("[data-record-field]").forEach(control => {
-          const key = control.dataset.recordField;
-          if (control.type === "checkbox") record[key] = control.checked;
-          else if (control.dataset.recordJson === "true") {
-            try { record[key] = JSON.parse(control.value); } catch (error) { throw toast("Invalid JSON in " + key + ": " + error.message); }
-          } else if (typeof record[key] === "number") {
-            const number = Number(control.value);
-            if (!Number.isFinite(number)) throw toast("Enter a valid number for " + key + ".");
-            record[key] = number;
-          } else record[key] = control.value;
-        });
-      } else {
+      try {
+        if (record && typeof record === "object" && !Array.isArray(record)) {
+          form.querySelectorAll("[data-record-field]").forEach(control => {
+            const key = control.dataset.recordField;
+            if (control.type === "checkbox") record[key] = control.checked;
+            else if (control.dataset.recordJson === "true") record[key] = JSON.parse(control.value);
+            else if (typeof record[key] === "number") {
+              const number = Number(control.value);
+              if (!Number.isFinite(number)) throw new Error("Enter a valid number for " + key + ".");
+              record[key] = number;
+            } else record[key] = control.value;
+          });
+        } else {
         const control = form.querySelector("[data-record-value]");
         if (control) {
           if (control.dataset.recordJson === "true") {
@@ -215,7 +215,8 @@
           } else if (Array.isArray(collection)) collection[Number(state.recordKey)] = control.value;
           else collection[state.recordKey] = control.value;
         }
-      }
+        }
+      } catch (error) { toast("Record validation failed: " + error.message); return; }
       writeRecordDocument(doc);
       toast("Record changes applied to the document. Save changes to commit them.");
     });
