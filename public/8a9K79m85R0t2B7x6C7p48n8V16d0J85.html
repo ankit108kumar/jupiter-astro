@@ -1734,6 +1734,10 @@ function jaCorrectedSiderealPlanetLongitude(planet, jd) {
   return raw;
 }
 
+window.JADegreeReturnLongitudeAt = function (planet, timestampMs) {
+  return jaCorrectedSiderealPlanetLongitude(planet, msToJd(Number(timestampMs)));
+};
+
 function signedLongitudeDelta(from, to) {
   let delta = to - from;
   if (delta > 180) delta -= 360;
@@ -6825,6 +6829,8 @@ async function renderKundaliComponent(
       })(),
 
       evalMs: currentEvalMs,
+      planetLongitudes: Object.fromEntries(PL.map(([planet]) => [planet, Number(kData.ch.planets[planet].lon)])),
+      ascendantLongitude: Number(kData.ch.asc),
       chartTitle: title + (recordId ? ' (' + recordId + ')' : ''),
       janmaRashi: SIGNS[kData.moonSign][0],
       lagna: SIGNS[kData.ascSign][0],
@@ -10056,7 +10062,8 @@ const result = section === 'planets'
 <script src="/window/library-window.js"></script>
 <script src="/window/transit-timeline.js?v=20261128-1"></script>
 <script src="/window/birth-chart-analysis.js?v=20261206-2" defer></script>
-<script src="/window/degree-return.js?v=20261207-ui1" defer></script>
+<script src="/window/degree-return-engine.js?v=20261207-engine2" defer></script>
+<script src="/window/degree-return.js?v=20261207-engine2" defer></script>
 <script src="/window/astrologer-notes.js?v=20261206-2" defer></script>
 <script src="/window/library-preview.js"></script>
 <script src="/window/library-drive.js"></script>
