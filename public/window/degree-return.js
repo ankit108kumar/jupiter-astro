@@ -1,0 +1,342 @@
+/* Jupiter Astro · Degree Return popup — UI phase only.
+   Shortcut: D (ignored while typing in editable controls).
+   Calculation engine integration is intentionally deferred. */
+(function () {
+  "use strict";
+  if (window.JADegreeReturn) return;
+
+  var WINDOW_ID = "ja-degree-return-window";
+  var windowEl = null;
+  var maximized = false;
+  var previousBounds = null;
+  var dragState = null;
+  var authPrompt = null;
+
+  function currentUser() {
+    return window.jaAuthUser ||
+      (window.firebaseAuth && window.firebaseAuth.currentUser) || null;
+  }
+
+  function waitForAuthReady() {
+    if (currentUser()) return Promise.resolve(currentUser());
+    if (window.jaAuthStateReady === true) return Promise.resolve(null);
+    if (window.jaAuthReady && typeof window.jaAuthReady.then === "function") {
+      return window.jaAuthReady.then(function (user) {
+        return currentUser() || user || null;
+      }, function () { return currentUser(); });
+    }
+    return new Promise(function (resolve) {
+      var finished = false;
+      var timeout = window.setTimeout(function () { finish(currentUser()); }, 10000);
+      function finish(user) {
+        if (finished) return;
+        finished = true;
+        window.clearTimeout(timeout);
+        window.removeEventListener("ja-auth-state-changed", onAuthState);
+        resolve(currentUser() || user || null);
+      }
+      function onAuthState(event) {
+        finish(event && event.detail ? event.detail.user : currentUser());
+      }
+      window.addEventListener("ja-auth-state-changed", onAuthState, { once: true });
+      if (window.jaAuthReady && typeof window.jaAuthReady.then === "function") {
+        window.jaAuthReady.then(function (user) { finish(currentUser() || user); },
+          function () { finish(currentUser()); });
+      }
+    });
+  }
+
+  function editable(target) {
+    return !!(target && (target.isContentEditable ||
+      (target.closest && target.closest(
+        '[contenteditable="true"],[role="textbox"],input,textarea,select'
+      ))));
+  }
+
+  function showAuthPrompt() {
+    if (authPrompt) return;
+    authPrompt = document.createElement("div");
+    authPrompt.className = "jdr-auth-prompt";
+    authPrompt.setAttribute("role", "status");
+    authPrompt.setAttribute("aria-live", "polite");
+    var message = document.createElement("span");
+    message.textContent = "Please sign in to open Degree Return.";
+    var action = document.createElement("button");
+    action.type = "button";
+    action.textContent = "Log in";
+    action.addEventListener("click", function () {
+      dismissAuthPrompt();
+      var accountButton = document.getElementById("accountOpenBtn");
+      if (accountButton) accountButton.click();
+      else window.location.assign("/8a9K79m85R0t2B7x6C7p48n8V16d0J85.html#account");
+    });
+    authPrompt.append(message, action);
+    document.body.appendChild(authPrompt);
+  }
+
+  function dismissAuthPrompt() {
+    if (authPrompt && authPrompt.parentNode) authPrompt.parentNode.removeChild(authPrompt);
+    authPrompt = null;
+  }
+
+  function createWindow() {
+    if (windowEl) return;
+    windowEl = document.createElement("section");
+    windowEl.id = WINDOW_ID;
+    windowEl.className = "jdr-window";
+    windowEl.setAttribute("role", "dialog");
+    windowEl.setAttribute("aria-label", "Jupiter Astro Degree Return");
+    windowEl.setAttribute("aria-modal", "false");
+    windowEl.setAttribute("aria-hidden", "true");
+    windowEl.innerHTML =
+      '<header class="jdr-titlebar" data-jdr-drag-handle>' +
+        '<div class="jdr-window-controls" aria-label="Window controls">' +
+          '<button class="jdr-dot close" type="button" data-jdr-action="close" title="Close" aria-label="Close"></button>' +
+          '<button class="jdr-dot minimize" type="button" data-jdr-action="minimize" title="Minimize" aria-label="Minimize"></button>' +
+          '<button class="jdr-dot maximize" type="button" data-jdr-action="maximize" title="Maximize or restore" aria-label="Maximize"></button>' +
+        '</div>' +
+        '<div class="jdr-window-title">Jupiter Astro · Degree Return</div>' +
+        '<div class="jdr-titlebar-tools"><span class="jdr-shortcut-hint"><kbd>D</kbd> to open</span></div>' +
+      '</header>' +
+      '<main class="jdr-main">' +
+        '<section class="jdr-context-bar" aria-label="Kundali context">' +
+          '<label class="jdr-chart-field"><span>ACTIVE KUNDALI</span><select data-jdr-chart aria-label="Select active Kundali"><option value="">No active Research Kundali</option></select></label>' +
+          '<div class="jdr-context-note"><span class="jdr-context-dot"></span><span data-jdr-context-status>Connect a Research Kundali to identify natal degrees</span></div>' +
+        '</section>' +
+        '<section class="jdr-search-card" aria-label="Degree return search parameters">' +
+          '<div class="jdr-card-heading"><div><h2>Degree Return</h2><p>Find every exact transit crossing of a natal or custom zodiac degree</p></div><span class="jdr-phase-label">RESEARCH TOOL</span></div>' +
+          '<div class="jdr-form-grid">' +
+            '<label class="jdr-field"><span>TRANSIT PLANET</span><select data-jdr-transit-planet><option>Saturn</option><option>Jupiter</option><option>Mars</option><option>Sun</option><option>Venus</option><option>Mercury</option><option>Moon</option><option>Rahu</option><option>Ketu</option></select></label>' +
+            '<label class="jdr-field"><span>BIRTH POINT</span><select data-jdr-birth-point><option value="same-planet">Its own birth degree</option><option value="other-planet">Another planet’s birth degree</option><option value="ascendant">Ascendant degree</option><option value="custom">Custom zodiac degree</option></select></label>' +
+            '<label class="jdr-field"><span>RASHI</span><select data-jdr-rashi-mode><option value="same">Same as birth rashi</option><option value="any">Any rashi</option><option value="select">Select rashi</option></select></label>' +
+            '<label class="jdr-field jdr-reference-field" data-jdr-reference-wrap hidden><span>REFERENCE PLANET</span><select data-jdr-reference-planet><option>Sun</option><option>Moon</option><option>Mars</option><option>Mercury</option><option>Jupiter</option><option>Venus</option><option>Saturn</option><option>Rahu</option><option>Ketu</option></select></label>' +
+            '<label class="jdr-field jdr-sign-field" data-jdr-sign-wrap hidden><span>TARGET RASHI</span><select data-jdr-sign><option value="0">Mesha</option><option value="1">Vrishabha</option><option value="2">Mithuna</option><option value="3">Karka</option><option value="4">Simha</option><option value="5">Kanya</option><option value="6">Tula</option><option value="7">Vrischika</option><option value="8">Dhanu</option><option value="9">Makara</option><option value="10">Kumbha</option><option value="11">Meena</option></select></label>' +
+          '</div>' +
+          '<div class="jdr-custom-degree" data-jdr-custom-wrap hidden>' +
+            '<div class="jdr-custom-degree-title">CUSTOM TARGET LONGITUDE</div>' +
+            '<div class="jdr-degree-inputs"><label><span>RASHI</span><select data-jdr-custom-sign><option>Mesha</option><option>Vrishabha</option><option>Mithuna</option><option>Karka</option><option>Simha</option><option>Kanya</option><option>Tula</option><option>Vrischika</option><option>Dhanu</option><option>Makara</option><option>Kumbha</option><option>Meena</option></select></label><label><span>DEGREE</span><input type="number" min="0" max="29" value="7" data-jdr-degree></label><label><span>MINUTE</span><input type="number" min="0" max="59" value="19" data-jdr-minute></label><label><span>SECOND</span><input type="number" min="0" max="59" value="15" data-jdr-second></label></div>' +
+          '</div>' +
+          '<div class="jdr-date-grid">' +
+            '<label class="jdr-field"><span>FROM</span><input type="date" data-jdr-from></label>' +
+            '<label class="jdr-field"><span>TO</span><input type="date" data-jdr-to></label>' +
+            '<button class="jdr-find-button" type="button" data-jdr-action="find">Find dates <span aria-hidden="true">→</span></button>' +
+          '</div>' +
+          '<div class="jdr-notice" data-jdr-notice role="status" aria-live="polite">UI setup complete. Exact crossing calculations will be connected in the next phase.</div>' +
+        '</section>' +
+        '<section class="jdr-results-card" aria-label="Degree return results">' +
+          '<div class="jdr-results-heading"><div><h3>Exact degree crossings</h3><p data-jdr-results-subtitle>Results will appear here after the calculation engine is connected.</p></div><span class="jdr-result-count" data-jdr-count>— crossings</span></div>' +
+          '<div class="jdr-summary" data-jdr-summary>Choose a transit planet, birth point and search period to configure a Degree Return search.</div>' +
+          '<div class="jdr-table-wrap"><table><thead><tr><th>#</th><th>DATE</th><th>TIME</th><th>RASHI</th><th>LONGITUDE</th><th>MOTION</th></tr></thead><tbody><tr><td colspan="6" class="jdr-empty-cell"><span class="jdr-empty-icon">◎</span><strong>No results yet</strong><span>Transit crossing dates will be listed here. No sample results are being shown.</span></td></tr></tbody></table></div>' +
+          '<p class="jdr-result-footnote">Each crossing will be resolved to the exact transit timestamp. Direct, retrograde and stationary motion will be classified separately.</p>' +
+        '</section>' +
+      '</main>' +
+      '<footer class="jdr-footer"><span data-jdr-footer-status>Degree Return · UI phase</span><span>Press D to toggle · Esc to close</span></footer>';
+
+    document.body.appendChild(windowEl);
+    windowEl.addEventListener("click", handleClick);
+    windowEl.querySelector("[data-jdr-birth-point]").addEventListener("change", updateConditionalFields);
+    windowEl.querySelector("[data-jdr-rashi-mode]").addEventListener("change", updateConditionalFields);
+    windowEl.querySelector("[data-jdr-chart]").addEventListener("change", function () {
+      var registry = window.JupiterTransitTimelineCharts;
+      if (registry && typeof registry.setActive === "function" && this.value) {
+        registry.setActive(this.value, true);
+      }
+      syncChartSelector();
+    });
+    var dragHandle = windowEl.querySelector("[data-jdr-drag-handle]");
+    dragHandle.addEventListener("pointerdown", startDragging);
+    installDragging();
+    windowEl.querySelector("[data-jdr-transit-planet]").addEventListener("change", updateSummary);
+    windowEl.querySelector("[data-jdr-reference-planet]").addEventListener("change", updateSummary);
+    windowEl.querySelector("[data-jdr-custom-sign]").addEventListener("change", updateSummary);
+    windowEl.querySelectorAll("[data-jdr-degree],[data-jdr-minute],[data-jdr-second]").forEach(function (input) {
+      input.addEventListener("change", updateSummary);
+    });
+    updateConditionalFields();
+    syncChartSelector();
+  }
+
+  function updateConditionalFields() {
+    if (!windowEl) return;
+    var point = windowEl.querySelector("[data-jdr-birth-point]").value;
+    var mode = windowEl.querySelector("[data-jdr-rashi-mode]").value;
+    windowEl.querySelector("[data-jdr-reference-wrap]").hidden = point !== "other-planet";
+    windowEl.querySelector("[data-jdr-custom-wrap]").hidden = point !== "custom";
+    windowEl.querySelector("[data-jdr-sign-wrap]").hidden = mode !== "select";
+    updateSummary();
+  }
+
+  function updateSummary() {
+    if (!windowEl) return;
+    var planet = windowEl.querySelector("[data-jdr-transit-planet]").value;
+    var pointSelect = windowEl.querySelector("[data-jdr-birth-point]");
+    var point = pointSelect.options[pointSelect.selectedIndex].text;
+    var summary = windowEl.querySelector("[data-jdr-summary]");
+    summary.textContent = planet + " reaching " + point.toLowerCase() +
+      ". The selected natal longitude and all exact crossing timestamps will be resolved when the calculation engine is connected.";
+  }
+
+  function showUiOnlyNotice() {
+    if (!windowEl) return;
+    updateSummary();
+    var notice = windowEl.querySelector("[data-jdr-notice]");
+    notice.textContent = "Search parameters captured. Calculation is not active yet; no transit dates have been generated.";
+    notice.classList.add("is-info");
+  }
+
+  function syncChartSelector() {
+    if (!windowEl) return;
+    var select = windowEl.querySelector("[data-jdr-chart]");
+    var registry = window.JupiterTransitTimelineCharts;
+    var charts = registry && typeof registry.getCharts === "function" ? registry.getCharts() : [];
+    var activeId = registry && typeof registry.getActiveId === "function" ? registry.getActiveId() : "";
+    select.replaceChildren();
+    if (!charts.length) {
+      var empty = document.createElement("option");
+      empty.value = "";
+      empty.textContent = "No active Research Kundali";
+      select.appendChild(empty);
+      select.disabled = true;
+      windowEl.querySelector("[data-jdr-context-status]").textContent = "Generate or select a Kundali in the workspace";
+      return;
+    }
+    charts.forEach(function (chart) {
+      var option = document.createElement("option");
+      option.value = chart.id;
+      option.textContent = chart.title || "Research Kundali";
+      select.appendChild(option);
+    });
+    select.disabled = false;
+    select.value = activeId || charts[0].id;
+    windowEl.querySelector("[data-jdr-context-status]").textContent = charts.length + " Research Kundali" + (charts.length === 1 ? "" : "s") + " available";
+  }
+
+  function handleClick(event) {
+    var actionButton = event.target.closest("[data-jdr-action]");
+    if (!actionButton) return;
+    var action = actionButton.getAttribute("data-jdr-action");
+    if (action === "close") close();
+    if (action === "minimize") minimize();
+    if (action === "maximize") toggleMaximize();
+    if (action === "find") showUiOnlyNotice();
+  }
+
+  function close() {
+    if (!windowEl) return;
+    windowEl.classList.remove("jdr-open", "jdr-maximized");
+    windowEl.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("jdr-window-open");
+    maximized = false;
+  }
+
+  function minimize() {
+    if (!windowEl || !isOpen()) return;
+    windowEl.classList.remove("jdr-open");
+    document.body.classList.remove("jdr-window-open");
+  }
+
+  function isOpen() {
+    return !!windowEl && windowEl.classList.contains("jdr-open");
+  }
+
+  function toggleMaximize() {
+    if (!windowEl) return;
+    if (!maximized) {
+      var rect = windowEl.getBoundingClientRect();
+      previousBounds = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+      windowEl.style.left = "";
+      windowEl.style.top = "";
+      windowEl.style.width = "";
+      windowEl.style.height = "";
+      windowEl.style.transform = "";
+      windowEl.classList.add("jdr-maximized");
+      maximized = true;
+    } else {
+      windowEl.classList.remove("jdr-maximized");
+      maximized = false;
+      if (previousBounds) {
+        windowEl.style.left = previousBounds.left + "px";
+        windowEl.style.top = previousBounds.top + "px";
+        windowEl.style.width = previousBounds.width + "px";
+        windowEl.style.height = previousBounds.height + "px";
+        windowEl.style.transform = "none";
+      }
+    }
+  }
+
+  function startDragging(event) {
+    if (event.button !== 0 || event.target.closest("button,select,input,label")) return;
+    if (maximized) toggleMaximize();
+    var rect = windowEl.getBoundingClientRect();
+    windowEl.style.transform = "none";
+    windowEl.style.left = rect.left + "px";
+    windowEl.style.top = rect.top + "px";
+    dragState = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
+    windowEl.querySelector("[data-jdr-drag-handle]").setPointerCapture(event.pointerId);
+    event.preventDefault();
+  }
+
+  function installDragging() {
+    if (!windowEl) return;
+    var handle = windowEl.querySelector("[data-jdr-drag-handle]");
+    handle.addEventListener("pointermove", function (event) {
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      var maxLeft = Math.max(0, window.innerWidth - 100);
+      var maxTop = Math.max(0, window.innerHeight - 48);
+      windowEl.style.left = Math.max(-windowEl.offsetWidth + 100, Math.min(maxLeft, dragState.left + event.clientX - dragState.x)) + "px";
+      windowEl.style.top = Math.max(0, Math.min(maxTop, dragState.top + event.clientY - dragState.y)) + "px";
+    });
+    function stop(event) {
+      if (dragState && event.pointerId === dragState.pointerId) dragState = null;
+    }
+    handle.addEventListener("pointerup", stop);
+    handle.addEventListener("pointercancel", stop);
+  }
+
+  async function open() {
+    var user = await waitForAuthReady();
+    if (!currentUser() && !user) { showAuthPrompt(); return false; }
+    dismissAuthPrompt();
+    createWindow();
+    windowEl.classList.add("jdr-open");
+    document.body.classList.add("jdr-window-open");
+    windowEl.setAttribute("aria-hidden", "false");
+    syncChartSelector();
+    return true;
+  }
+
+  function toggle() {
+    if (isOpen()) { close(); return; }
+    open();
+  }
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && isOpen()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      close();
+      return;
+    }
+    if (event.code !== "KeyD" || event.ctrlKey || event.metaKey || event.altKey ||
+        event.shiftKey || event.repeat || event.isComposing || editable(event.target)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    toggle();
+  }, true);
+
+  window.addEventListener("ja-transit-charts-changed", function () {
+    if (windowEl) syncChartSelector();
+  });
+  window.addEventListener("ja-auth-state-changed", function (event) {
+    var user = event && event.detail && Object.prototype.hasOwnProperty.call(event.detail, "user")
+      ? event.detail.user : currentUser();
+    if (!user && !currentUser()) close();
+    if (user) dismissAuthPrompt();
+  });
+
+  window.JADegreeReturn = {
+    open: open, close: close, minimize: minimize, toggle: toggle,
+    isOpen: isOpen, syncChartSelector: syncChartSelector,
+    phase: "ui-only"
+  };
+})();
