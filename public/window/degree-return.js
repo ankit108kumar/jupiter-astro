@@ -127,8 +127,8 @@
             '<div class="jdr-degree-inputs"><label><span>RASHI</span><select data-jdr-custom-sign><option>Mesha</option><option>Vrishabha</option><option>Mithuna</option><option>Karka</option><option>Simha</option><option>Kanya</option><option>Tula</option><option>Vrischika</option><option>Dhanu</option><option>Makara</option><option>Kumbha</option><option>Meena</option></select></label><label><span>DEGREE</span><input type="number" min="0" max="29" value="7" data-jdr-degree></label><label><span>MINUTE</span><input type="number" min="0" max="59" value="19" data-jdr-minute></label><label><span>SECOND</span><input type="number" min="0" max="59" value="15" data-jdr-second></label></div>' +
           '</div>' +
           '<div class="jdr-date-grid">' +
-            '<label class="jdr-field"><span>FROM</span><input type="date" data-jdr-from></label>' +
-            '<label class="jdr-field"><span>TO</span><input type="date" data-jdr-to></label>' +
+            '<label class="jdr-field"><span>FROM · TIME OF BIRTH</span><input type="datetime-local" data-jdr-from></label>' +
+            '<label class="jdr-field"><span>TO · AGE 90</span><input type="datetime-local" data-jdr-to></label>' +
             '<button class="jdr-find-button" type="button" data-jdr-action="find">Find dates <span aria-hidden="true">→</span></button>' +
           '</div>' +
           '<div class="jdr-notice" data-jdr-notice role="status" aria-live="polite">UI setup complete. Exact crossing calculations will be connected in the next phase.</div>' +
@@ -259,6 +259,33 @@
     refreshPlanetRows();
   }
 
+  function pad2(value) { return String(value).padStart(2, "0"); }
+
+  function formatLocalDateTime(parts) {
+    return parts.year + "-" + pad2(parts.month) + "-" + pad2(parts.day) + "T" +
+      pad2(parts.hour || 0) + ":" + pad2(parts.minute || 0);
+  }
+
+  function addNinetyYears(parts) {
+    var date = new Date(parts.year, parts.month - 1, parts.day, parts.hour || 0, parts.minute || 0, parts.second || 0);
+    var targetDay = date.getDate();
+    date.setFullYear(date.getFullYear() + 90);
+    // Preserve month-end birthdays when the target year is not a leap year.
+    if (date.getDate() !== targetDay) date.setDate(0);
+    return { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate(), hour: date.getHours(), minute: date.getMinutes() };
+  }
+
+  function syncDefaultPeriod(chart) {
+    if (!windowEl || !chart || !chart.snapshot || !chart.snapshot.birthDateTime) return;
+    var birth = chart.snapshot.birthDateTime;
+    if (!birth.year || !birth.month || !birth.day) return;
+    var from = windowEl.querySelector("[data-jdr-from]");
+    var to = windowEl.querySelector("[data-jdr-to]");
+    // Only seed empty fields so a user's manually adjusted search range is retained.
+    if (!from.value) from.value = formatLocalDateTime(birth);
+    if (!to.value) to.value = formatLocalDateTime(addNinetyYears(birth));
+  }
+
   function syncChartSelector() {
     if (!windowEl) return;
     var select = windowEl.querySelector("[data-jdr-chart]");
@@ -283,6 +310,8 @@
     });
     select.disabled = false;
     select.value = activeId || charts[0].id;
+    var selectedChart = charts.find(function (chart) { return chart.id === select.value; });
+    syncDefaultPeriod(selectedChart);
     windowEl.querySelector("[data-jdr-context-status]").textContent = charts.length + " Research Kundali" + (charts.length === 1 ? "" : "s") + " available";
   }
 

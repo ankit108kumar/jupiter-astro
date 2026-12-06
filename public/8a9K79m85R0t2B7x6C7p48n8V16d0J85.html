@@ -6780,6 +6780,7 @@ async function renderKundaliComponent(
     id: prefix,
     getSnapshot: () => ({
       chartId: prefix,
+      birthDateTime: { year: kData.input.y, month: kData.input.m, day: kData.input.d, hour: kData.input.hh || 0, minute: kData.input.mm || 0, second: kData.input.ss || 0 },
       lagnaAnalysisFields: (() => {
         const f = {};
         const set = (card, label, value) => { f[card + '::' + label] = value == null || value === '' ? '—' : String(value); };
