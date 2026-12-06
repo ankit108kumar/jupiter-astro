@@ -1,6 +1,4 @@
-/* Jupiter Astro · Degree Return popup — UI phase only.
-   Shortcut: D (ignored while typing in editable controls).
-   Calculation engine integration is intentionally deferred. */
+/* Jupiter Astro · Degree Return popup — corrected sidereal ephemeris integration. */
 (function () {
   "use strict";
   if (window.JADegreeReturn) return;
@@ -133,7 +131,7 @@
             '<label class="jdr-field"><span>TO · AGE 90</span><input type="datetime-local" data-jdr-to></label>' +
             '<button class="jdr-find-button" type="button" data-jdr-action="find">Find dates <span aria-hidden="true">→</span></button>' +
           '</div>' +
-          '<div class="jdr-notice" data-jdr-notice role="status" aria-live="polite">UI setup complete. Exact crossing calculations will be connected in the next phase.</div>' +
+          '<div class="jdr-notice" data-jdr-notice role="status" aria-live="polite">Ready. Configure the degree reference, planets and date range.</div>' +
         '</section>' +
         '<section class="jdr-results-card" aria-label="Degree return results">' +
           '<div class="jdr-results-heading"><div><h3>Planet-wise results</h3><p data-jdr-results-subtitle>Each selected planet will have a separate result table below.</p></div><span class="jdr-result-count" data-jdr-count>1 planet</span></div>' +
@@ -142,7 +140,7 @@
           '<p class="jdr-result-footnote">From = entry into the selected degree orb · Exact Return = exact longitude crossing · To = exit from the orb. Direct, retrograde and stationary motion will be classified separately.</p>' +
         '</section>' +
       '</main>' +
-      '<footer class="jdr-footer"><span data-jdr-footer-status>Degree Return · UI phase</span><span>Press D to toggle · Esc to close</span></footer>';
+      '<footer class="jdr-footer"><span data-jdr-footer-status>Degree Return · Ephemeris connected</span><span>IST results · Press D to toggle · Esc to close</span></footer>';
 
     document.body.appendChild(windowEl);
     windowEl.addEventListener("click", handleClick);
@@ -191,13 +189,74 @@
       ". Each planet has an independent orb window and result group.";
   }
 
-  function showUiOnlyNotice() {
-    if (!windowEl) return;
-    updateSummary();
-    renderUiOnlyResultGroups();
-    var notice = windowEl.querySelector("[data-jdr-notice]");
-    notice.textContent = "Search parameters captured. Calculation is not active yet; no transit dates have been generated.";
-    notice.classList.add("is-info");
+  function selectedChartSnapshot() {
+    var registry=window.JupiterTransitTimelineCharts;
+    var charts=registry&&typeof registry.getCharts==="function"?registry.getCharts():[];
+    var chart=charts.find(function(x){return x.id===windowEl.querySelector("[data-jdr-chart]").value;});
+    return chart&&chart.snapshot?chart.snapshot:null;
+  }
+  function targetLongitudesForPlanet(snapshot,config,planet){
+    var base;
+    if(config.birthPoint==="same-planet")base=snapshot.planetLongitudes&&snapshot.planetLongitudes[planet];
+    else if(config.birthPoint==="other-planet")base=snapshot.planetLongitudes&&snapshot.planetLongitudes[config.referencePlanet];
+    else if(config.birthPoint==="ascendant")base=snapshot.ascendantLongitude;
+    else{
+      var d=Number(config.degree),m=Number(config.minute),s=Number(config.second);
+      if(!(d>=0&&d<30&&m>=0&&m<60&&s>=0&&s<60))throw new Error("Custom degree, minute or second is outside its valid range.");
+      base=Number(config.customSign)*30+d+m/60+s/3600;
+    }
+    base=Number(base);if(!Number.isFinite(base))throw new Error("Selected natal degree is unavailable. Select a valid Research Kundali.");
+    var within=((base%30)+30)%30;
+    if(config.rashiMode==="any")return Array.from({length:12},(_,i)=>i*30+within);
+    if(config.rashiMode==="select")return[Number(config.sign)*30+within];
+    return[((base%360)+360)%360];
+  }
+  function jdrDate(ms){return new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true}).format(new Date(ms))+" IST";}
+  function jdrDuration(ms){var s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),z=s%60;return(d?d+"d ":"")+h+"h "+m+"m "+z+"s";}
+  function jdrDegree(lon){var names=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"],v=((Number(lon)%360)+360)%360,i=Math.floor(v/30);return names[i]+" "+(v-i*30).toFixed(4)+"°";}
+  function jdrCell(row,value,tag){var el=document.createElement(tag||"td");el.textContent=value==null?"—":String(value);row.appendChild(el);return el;}
+  function jdrTable(headers){var wrap=document.createElement("div");wrap.className="jdr-table-wrap";var table=document.createElement("table"),thead=document.createElement("thead"),tr=document.createElement("tr"),body=document.createElement("tbody");headers.forEach(h=>jdrCell(tr,h,"th"));thead.appendChild(tr);table.append(thead,body);wrap.appendChild(table);return{wrap,body};}
+  function renderSearchResults(result){
+    var host=windowEl.querySelector("[data-jdr-result-groups]");host.replaceChildren();
+    var common=document.createElement("section");common.className="jdr-planet-result";var heading=document.createElement("div");heading.className="jdr-planet-result-heading";
+    jdrCell(heading,result.planetResults.length>1?"Common simultaneous windows":"Matching degree-orb periods","strong");
+    var badge=document.createElement("span");badge.className="jdr-result-count";badge.textContent=result.commonIntervals.length+" period(s)";heading.appendChild(badge);common.appendChild(heading);
+    var ct=jdrTable(["#","FROM · COMMON ENTRY","TO · COMMON EXIT","DURATION","SIMULTANEOUS CONDITIONS"]);
+    if(result.commonIntervals.length)result.commonIntervals.forEach(it=>{var row=document.createElement("tr");jdrCell(row,it.index);jdrCell(row,jdrDate(it.entryMs));jdrCell(row,jdrDate(it.exitMs));jdrCell(row,jdrDuration(it.durationMs));jdrCell(row,it.planets.map(p=>p.planet+" · "+jdrDegree(p.targetLongitude)+" ±"+p.orb+"°").join(" | "));ct.body.appendChild(row);});
+    else{var row=document.createElement("tr"),cell=jdrCell(row,"No simultaneous period found in this date range.");cell.colSpan=5;cell.className="jdr-empty-cell";ct.body.appendChild(row);}
+    common.appendChild(ct.wrap);host.appendChild(common);
+    result.planetResults.forEach(pr=>{
+      var group=document.createElement("section");group.className="jdr-planet-result";var h=document.createElement("div");h.className="jdr-planet-result-heading";jdrCell(h,pr.planet,"strong");
+      var o=document.createElement("span");o.textContent="Orb ±"+pr.orb+"°";h.appendChild(o);var n=document.createElement("span");n.className="jdr-result-count";n.textContent=pr.orbIntervals.length+" orb period(s)";h.appendChild(n);group.appendChild(h);
+      var table=jdrTable(["#","TARGET DEGREE","FROM · ENTRY","EXACT RETURN","TO · EXIT","DURATION","MOTION"]);
+      if(pr.orbIntervals.length)pr.orbIntervals.forEach(it=>{
+        var events=pr.exactReturns.filter(e=>e.targetLongitude===it.targetLongitude&&e.timestampMs>=it.entryMs&&e.timestampMs<=it.exitMs);
+        (events.length?events:[null]).forEach(e=>{var row=document.createElement("tr");jdrCell(row,it.index);jdrCell(row,jdrDegree(it.targetLongitude));jdrCell(row,jdrDate(it.entryMs));jdrCell(row,e?jdrDate(e.timestampMs)+" · "+e.motion:"—");jdrCell(row,jdrDate(it.exitMs));jdrCell(row,jdrDuration(it.durationMs));jdrCell(row,it.entryMotion+" → "+it.exitMotion);table.body.appendChild(row);});
+      });else{var row=document.createElement("tr"),cell=jdrCell(row,"No degree-orb period found.");cell.colSpan=7;cell.className="jdr-empty-cell";table.body.appendChild(row);}
+      group.append(h,table.wrap);host.appendChild(group);
+    });
+    windowEl.querySelector("[data-jdr-results-subtitle]").textContent=result.planetResults.length>1?"Individual periods are shown below; the first table lists every interval when all selected planets satisfy their own orb simultaneously.":"Exact crossings and orb-entry/orb-exit periods for the selected planet.";
+    windowEl.querySelector("[data-jdr-summary]").textContent=result.diagnostics.planetCount+" planet search(es) · "+result.diagnostics.totalSamples.toLocaleString("en-IN")+" ephemeris samples · "+result.commonIntervals.length+" matching period(s).";
+  }
+  async function runSearch(){
+    if(!windowEl)return;var notice=windowEl.querySelector("[data-jdr-notice]"),button=windowEl.querySelector('[data-jdr-action="find"]');
+    try{
+      var engine=window.JADegreeReturnEngine;if(!engine||typeof engine.calculate!=="function")throw new Error("Degree Return engine has not loaded. Reload the page and try again.");
+      if(typeof window.JADegreeReturnLongitudeAt!=="function")throw new Error("Corrected sidereal ephemeris callback is unavailable.");
+      var snapshot=selectedChartSnapshot();if(!snapshot)throw new Error("Generate or select a Research Kundali first.");
+      var config=readChartConfig(),fromMs=new Date(config.from).getTime(),toMs=new Date(config.to).getTime();
+      if(!Number.isFinite(fromMs)||!Number.isFinite(toMs)||toMs<=fromMs)throw new Error("Enter a valid From and To date range.");
+      var planets=config.planets.map(item=>{var orb=Number(item.orb);if(!(orb>0&&orb<=5))throw new Error("Each orb must be greater than 0° and no more than 5°.");
+        return{planet:item.planet,targetLongitudes:targetLongitudesForPlanet(snapshot,config,item.planet),orb,
+          maxStepDays:item.planet==="Moon"?0.1:(["Sun","Mercury","Venus","Mars"].includes(item.planet)?0.25:0.5)};});
+      if(!planets.length)throw new Error("Add at least one transit planet.");
+      button.disabled=true;button.textContent="Calculating…";notice.textContent="Calculating crossings using the corrected sidereal ephemeris…";notice.classList.add("is-info");
+      await new Promise(resolve=>window.requestAnimationFrame(resolve));
+      var result=engine.calculate({planets,fromMs,toMs,longitudeAt:window.JADegreeReturnLongitudeAt,options:{maxStepDays:0.5,timeToleranceMs:500,maxSamplesPerPlanet:500000,longitudeSource:"Jupiter Astro corrected sidereal ephemeris (PCHIP correction where available; native sidereal fallback otherwise)"}});
+      renderSearchResults(result);notice.textContent="Calculation completed. All timestamps are shown in India Standard Time (IST).";notice.classList.remove("is-info");
+      windowEl.querySelector("[data-jdr-footer-status]").textContent="Degree Return · "+result.diagnostics.totalSamples.toLocaleString("en-IN")+" samples";saveActiveChartConfig();
+    }catch(error){notice.textContent=error&&error.message?error.message:"Degree Return calculation failed.";notice.classList.add("is-info");}
+    finally{if(button){button.disabled=false;button.innerHTML='Find dates <span aria-hidden="true">→</span>';}}
   }
 
   function handlePlanetAction(event) {
@@ -414,7 +473,7 @@
     if (action === "close") close();
     if (action === "minimize") minimize();
     if (action === "maximize") toggleMaximize();
-    if (action === "find") showUiOnlyNotice();
+    if (action === "find") runSearch();
   }
 
   function close() {
