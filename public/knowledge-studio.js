@@ -7,13 +7,13 @@
     "consult@jupiterastrology108.com"
   ]);
   const $ = id => document.getElementById(id);
-  const state = { datasets: [], selected: null, content: "", original: "", sha: "", dirty: false, mode: "edit", history: [], user: null, loading: false };
+  const state = { datasets: [], selected: null, content: "", original: "", sha: "", dirty: false, mode: "edit", history: [], user: null, loading: false, recordCollection: null, recordKey: null };
   const els = {
     nav:$("datasetNav"), search:$("datasetSearch"), editor:$("contentEditor"), preview:$("markdownPreview"),
     name:$("fileName"), path:$("filePath"), description:$("fileDescription"), format:$("fileFormat"),
     icon:$("fileIcon"), state:$("fileState"), validation:$("validationMessage"), save:$("saveBtn"),
     reload:$("reloadBtn"), discard:$("discardBtn"), formatBtn:$("formatBtn"), historyBtn:$("historyBtn"),
-    previewTab:$("previewTab"), editorHeading:$("editorHeading"), editorHint:$("editorHint"),
+    previewTab:$("previewTab"), recordsTab:$("recordsTab"), recordEditor:$("recordEditor"), editorHeading:$("editorHeading"), editorHint:$("editorHint"),
     lineCount:$("lineCount"), lastSaved:$("lastSaved"), branch:$("branchLabel"), toast:$("toast"),
     historyModal:$("historyModal"), historyList:$("historyList"), historyTitle:$("historyTitle"),
     historySubtitle:$("historySubtitle")
@@ -109,12 +109,124 @@
     state.mode = mode;
     document.querySelectorAll(".ks-mode").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
     const preview = mode === "preview" && state.selected && state.selected.format === "md";
-    els.editor.hidden = !!preview;
+    const records = mode === "records" && state.selected && state.selected.format === "json";
+    els.editor.hidden = !!preview || !!records;
     els.preview.hidden = !preview;
-    els.editorHeading.textContent = preview ? "Rendered Markdown" : state.selected && state.selected.format === "md" ? "Markdown source" : "JSON source";
-    els.editorHint.textContent = preview ? "Preview only · edits are made in the Editor tab" : "Direct file editing · original file schema and keys are preserved";
+    els.recordEditor.hidden = !records;
+    els.editorHeading.textContent = preview ? "Rendered Markdown" : records ? "Structured record editor" : state.selected && state.selected.format === "md" ? "Markdown source" : "JSON source";
+    els.editorHint.textContent = preview ? "Preview only · edits are made in Source" : records ? "Edit individual records without navigating the full JSON document" : "Direct file editing · original file schema and keys are preserved";
     if (preview) els.preview.innerHTML = markdownToHTML(els.editor.value);
+    if (records) renderRecordEditor();
   }
+
+  function getAtPath(root, path) {
+    return path.reduce((value, key) => value == null ? undefined : value[key], root);
+  }
+  function recordCollections(root) {
+    if (Array.isArray(root)) return [{ path: [], label: "Root records", value: root }];
+    if (!root || typeof root !== "object") return [];
+    return Object.entries(root).filter(([, value]) => value && typeof value === "object")
+      .map(([key, value]) => ({ path: [key], label: key, value }));
+  }
+  function recordKeyToken(key) { return encodeURIComponent(JSON.stringify(key)); }
+  function renderRecordEditor() {
+    if (!state.selected || state.selected.format !== "json") return;
+    let root;
+    try { root = JSON.parse(els.editor.value); }
+    catch (_) { els.recordEditor.innerHTML = '<div class="ks-record-empty">Fix the JSON syntax in Source before using the Records editor.</div>'; return; }
+    const collections = recordCollections(root);
+    if (!collections.length) { els.recordEditor.innerHTML = '<div class="ks-record-empty">This JSON document has no top-level record collection. Use Source to edit its fields directly.</div>'; return; }
+    let selected = collections.find(item => JSON.stringify(item.path) === JSON.stringify(state.recordCollection)) || collections[0];
+    state.recordCollection = selected.path;
+    const entries = Array.isArray(selected.value)
+      ? selected.value.map((value, index) => ({ key:index, label:"Record " + (index + 1), value }))
+      : Object.entries(selected.value).map(([key, value]) => ({ key, label:key, value }));
+    if (!entries.length) state.recordKey = null;
+    else if (!entries.some(item => String(item.key) === String(state.recordKey))) state.recordKey = entries[0].key;
+    const selectedEntry = entries.find(item => String(item.key) === String(state.recordKey));
+    const collectionOptions = collections.map(item => '<option value="' + recordKeyToken(item.path) + '"' + (JSON.stringify(item.path) === JSON.stringify(selected.path) ? ' selected' : '') + '>' + escapeHTML(item.label) + ' · ' + (Array.isArray(item.value) ? item.value.length : Object.keys(item.value).length) + '</option>').join("");
+    const recordOptions = entries.map(item => '<option value="' + recordKeyToken(item.key) + '"' + (selectedEntry && String(item.key) === String(selectedEntry.key) ? ' selected' : '') + '>' + escapeHTML(item.label) + '</option>').join("");
+    let fields = "";
+    if (selectedEntry) {
+      const value = selectedEntry.value;
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        fields = Object.entries(value).map(([key, field]) => {
+          const label = '<label class="ks-record-field"><span>' + escapeHTML(key) + '</span>';
+          if (typeof field === "boolean") return label + '<span class="ks-record-bool"><input type="checkbox" data-record-field="' + escapeHTML(key) + '"' + (field ? ' checked' : '') + '> ' + (field ? 'True' : 'False') + '</span></label>';
+          if (field !== null && typeof field === "object") return label + '<textarea data-record-field="' + escapeHTML(key) + '" data-record-json="true" spellcheck="false">' + escapeHTML(JSON.stringify(field, null, 2)) + '</textarea></label>';
+          if (typeof field === "string" && field.length > 130) return label + '<textarea data-record-field="' + escapeHTML(key) + '">' + escapeHTML(field) + '</textarea></label>';
+          return label + '<input type="' + (typeof field === "number" ? "number" : "text") + '" data-record-field="' + escapeHTML(key) + '" value="' + escapeHTML(field == null ? "" : field) + '"' + (typeof field === "number" ? ' step="any"' : '') + '></label>';
+        }).join("");
+      } else {
+        fields = '<label class="ks-record-field"><span>Value</span><textarea data-record-value="true" data-record-json="' + (typeof value === "object" ? "true" : "false") + '">' + escapeHTML(typeof value === "string" ? value : JSON.stringify(value, null, 2)) + '</textarea></label>';
+      }
+    }
+    els.recordEditor.innerHTML = '<div class="ks-record-toolbar"><label>Collection<select id="ksCollectionSelect">' + collectionOptions + '</select></label><label>Record<select id="ksRecordSelect"' + (!entries.length ? ' disabled' : '') + '>' + recordOptions + '</select></label><div class="ks-record-actions"><button type="button" class="ks-btn ks-btn-quiet" id="ksAddRecord">＋ Add record</button><button type="button" class="ks-btn ks-btn-danger-quiet" id="ksDeleteRecord"' + (!selectedEntry ? ' disabled' : '') + '>Delete</button></div></div>' +
+      (selectedEntry ? '<div class="ks-record-form-head"><strong>Edit record</strong><span>Changes are applied to the document only when you click Apply record changes.</span></div><div class="ks-record-fields">' + fields + '</div><div class="ks-record-form-foot"><button type="button" class="ks-btn ks-btn-primary" id="ksApplyRecord">Apply record changes</button></div>' : '<div class="ks-record-empty">This collection is empty. Add a record to begin.</div>');
+    const collectionSelect = $("ksCollectionSelect");
+    collectionSelect.addEventListener("change", () => { state.recordCollection = JSON.parse(decodeURIComponent(collectionSelect.value)); state.recordKey = null; renderRecordEditor(); });
+    const recordSelect = $("ksRecordSelect");
+    if (recordSelect) recordSelect.addEventListener("change", () => { state.recordKey = JSON.parse(decodeURIComponent(recordSelect.value)); renderRecordEditor(); });
+    $("ksAddRecord").addEventListener("click", () => {
+      const doc = JSON.parse(els.editor.value);
+      const collection = getAtPath(doc, state.recordCollection);
+      let key;
+      if (Array.isArray(collection)) { key = collection.length; collection.push({}); }
+      else { let n = 1; while (Object.prototype.hasOwnProperty.call(collection, "newRecord" + n)) n++; key = "newRecord" + n; collection[key] = {}; }
+      writeRecordDocument(doc);
+      state.recordKey = key;
+      renderRecordEditor();
+    });
+    const deleteButton = $("ksDeleteRecord");
+    if (deleteButton) deleteButton.addEventListener("click", () => {
+      if (!confirm("Delete this record from the JSON document?")) return;
+      const doc = JSON.parse(els.editor.value);
+      const collection = getAtPath(doc, state.recordCollection);
+      if (Array.isArray(collection)) collection.splice(Number(state.recordKey), 1);
+      else delete collection[state.recordKey];
+      state.recordKey = null;
+      writeRecordDocument(doc);
+      renderRecordEditor();
+    });
+    const applyButton = $("ksApplyRecord");
+    if (applyButton) applyButton.addEventListener("click", () => {
+      const doc = JSON.parse(els.editor.value);
+      const collection = getAtPath(doc, state.recordCollection);
+      const record = Array.isArray(collection) ? collection[Number(state.recordKey)] : collection[state.recordKey];
+      const form = els.recordEditor;
+      if (record && typeof record === "object" && !Array.isArray(record)) {
+        form.querySelectorAll("[data-record-field]").forEach(control => {
+          const key = control.dataset.recordField;
+          if (control.type === "checkbox") record[key] = control.checked;
+          else if (control.dataset.recordJson === "true") {
+            try { record[key] = JSON.parse(control.value); } catch (error) { throw toast("Invalid JSON in " + key + ": " + error.message); }
+          } else if (typeof record[key] === "number") {
+            const number = Number(control.value);
+            if (!Number.isFinite(number)) throw toast("Enter a valid number for " + key + ".");
+            record[key] = number;
+          } else record[key] = control.value;
+        });
+      } else {
+        const control = form.querySelector("[data-record-value]");
+        if (control) {
+          if (control.dataset.recordJson === "true") {
+            try { const value = JSON.parse(control.value); if (Array.isArray(collection)) collection[Number(state.recordKey)] = value; else collection[state.recordKey] = value; }
+            catch (error) { toast("Invalid JSON value: " + error.message); return; }
+          } else if (Array.isArray(collection)) collection[Number(state.recordKey)] = control.value;
+          else collection[state.recordKey] = control.value;
+        }
+      }
+      writeRecordDocument(doc);
+      toast("Record changes applied to the document. Save changes to commit them.");
+    });
+  }
+  function writeRecordDocument(doc) {
+    els.editor.value = JSON.stringify(doc, null, 2) + "\n";
+    state.dirty = els.editor.value !== state.original;
+    setDirty(state.dirty);
+    updateCounts();
+  }
+
   async function loadDataset(id, force) {
     const dataset = state.datasets.find(d => d.id === id);
     if (!dataset) return;
@@ -144,7 +256,7 @@
       els.lastSaved.textContent = "Latest version loaded from GitHub";
       els.state.textContent = "Saved version";
       els.state.style.color = "#8f8a97";
-      els.reload.disabled = false; els.formatBtn.disabled = dataset.format !== "json"; els.historyBtn.disabled = false; els.previewTab.disabled = dataset.format !== "md";
+      els.reload.disabled = false; els.formatBtn.disabled = dataset.format !== "json"; els.historyBtn.disabled = false; els.previewTab.disabled = dataset.format !== "md"; els.recordsTab.disabled = dataset.format !== "json"; state.recordCollection = null; state.recordKey = null;
       message("Loaded successfully. Edits are not live until saved and deployed.", "ok");
       updateCounts();
       setMode("edit");
@@ -242,7 +354,7 @@
   els.editor.addEventListener("input", () => {
     state.dirty = els.editor.value !== state.original;
     setDirty(state.dirty); updateCounts();
-    if (state.mode === "preview" && state.selected && state.selected.format === "md") els.preview.innerHTML = markdownToHTML(els.editor.value);
+    if (state.mode === "preview" && state.selected && state.selected.format === "md") els.preview.innerHTML = markdownToHTML(els.editor.value);\n    if (state.mode === "records") renderRecordEditor();
   });
   document.querySelectorAll(".ks-mode").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
   els.save.addEventListener("click", save);
