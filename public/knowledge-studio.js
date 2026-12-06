@@ -100,6 +100,7 @@
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/\*(.+?)\*/g, "<em>$1</em>")
       .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/&lt;br\\s*\\/?&gt;/gi, "<br>")
       .replace(/&lt;(https?:\/\/[^&]+)&gt;/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
     for (const line of lines) {
       if (/^\s*```/.test(line)) { if (inList) { html += "</ul>"; inList = false; } if (inTable) { html += "</tbody></table>"; inTable = false; } html += inCode ? "</code></pre>" : "<pre><code>"; inCode = !inCode; continue; }
@@ -154,6 +155,9 @@
     els.recordEditor.hidden = !records;
     const toolbar = $("richToolbar");
     if (toolbar) toolbar.hidden = !rich;
+    if (els.recordsTab) els.recordsTab.hidden = !state.selected || state.selected.format !== "json";
+    const richTab = $("richTab");
+    if (richTab) richTab.hidden = !state.selected || state.selected.format !== "md";
     els.editorHeading.textContent = rich ? "Formatted document editor" : records ? "Structured table editor" : "Select a document";
     els.editorHint.textContent = rich ? "Edit the document directly · select text and use formatting controls or keyboard shortcuts" : records ? "Edit structured records while preserving the original JSON schema" : "Choose a document from the library";
     if (rich) els.preview.innerHTML = markdownToHTML(els.editor.value);
