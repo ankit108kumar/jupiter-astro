@@ -137,7 +137,6 @@
     windowEl.addEventListener("click", handleClick);
     windowEl.querySelector("[data-jdr-birth-point]").addEventListener("change", updateConditionalFields);
     windowEl.querySelector("[data-jdr-rashi-mode]").addEventListener("change", updateConditionalFields);
-    windowEl.querySelector("[data-jdr-action=\\"find\\"]").addEventListener("click", showUiOnlyNotice);
     windowEl.querySelector("[data-jdr-chart]").addEventListener("change", function () {
       var registry = window.JupiterTransitTimelineCharts;
       if (registry && typeof registry.setActive === "function" && this.value) {
