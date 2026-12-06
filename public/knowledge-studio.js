@@ -241,10 +241,10 @@
     } else value = control.value;
     setJsonAtPath(doc, path, value);
     writeRecordDocument(doc);
-    const activePath = JSON.stringify(path);
-    renderRecordEditor();
-    const next = els.recordEditor.querySelector('[data-json-path="' + activePath.replace(/"/g, '\\"') + '"]');
-    if (next) { next.focus(); if (next.setSelectionRange && control.type !== "checkbox") next.setSelectionRange(next.value.length, next.value.length); }
+    if (control.type === "checkbox") {
+      const stateLabel = control.parentElement && control.parentElement.lastChild;
+      if (stateLabel && stateLabel.nodeType === Node.TEXT_NODE) stateLabel.textContent = value ? " True" : " False";
+    }
   }
 
   function writeRecordDocument(doc) {
