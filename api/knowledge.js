@@ -42,7 +42,11 @@ module.exports = async function handler(req, res) {
   try {
     const admin = await requireKnowledgeAdmin(req);
     const action = String(req.query && req.query.action || "").trim().toLowerCase();
-    const branch = getGitHubConfig().branch;
+    // Listing the fixed, server-owned catalog must not depend on GitHub credentials.
+    // File reads/writes still require GITHUB_TOKEN inside githubRequest().
+    const branch = action === "catalog"
+      ? String(process.env.GITHUB_BRANCH || process.env.VERCEL_GIT_COMMIT_REF || "main").trim()
+      : getGitHubConfig().branch;
 
     if (action === "catalog") {
       if (req.method !== "GET") return res.status(405).json({ success:false, error:"Method not allowed." });
