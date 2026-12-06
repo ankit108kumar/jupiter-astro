@@ -11,6 +11,8 @@
   var previousBounds = null;
   var dragState = null;
   var authPrompt = null;
+  var defaultPeriodChartId = null;
+  var defaultPeriodValues = null;
 
   function currentUser() {
     return window.jaAuthUser ||
@@ -281,9 +283,17 @@
     if (!birth.year || !birth.month || !birth.day) return;
     var from = windowEl.querySelector("[data-jdr-from]");
     var to = windowEl.querySelector("[data-jdr-to]");
-    // Only seed empty fields so a user's manually adjusted search range is retained.
-    if (!from.value) from.value = formatLocalDateTime(birth);
-    if (!to.value) to.value = formatLocalDateTime(addNinetyYears(birth));
+    var nextFrom = formatLocalDateTime(birth);
+    var nextTo = formatLocalDateTime(addNinetyYears(birth));
+    var untouchedAutoRange = defaultPeriodValues &&
+      from.value === defaultPeriodValues.from && to.value === defaultPeriodValues.to;
+    var firstSeed = !from.value && !to.value;
+    if (firstSeed || (untouchedAutoRange && defaultPeriodChartId !== chart.id)) {
+      from.value = nextFrom;
+      to.value = nextTo;
+      defaultPeriodChartId = chart.id;
+      defaultPeriodValues = { from: nextFrom, to: nextTo };
+    }
   }
 
   function syncChartSelector() {
