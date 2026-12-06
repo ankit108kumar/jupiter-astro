@@ -8,7 +8,6 @@ module.exports = async function handler(req, res) {
   try {
     await requireKnowledgeAdmin(req);
     const dataset = getDataset(req.query && req.query.id);
-    const config = require("../../lib/knowledge-cms");
     const { branch } = { branch: String(process.env.GITHUB_BRANCH || "main").trim() };
     const file = await readGitHubFile(dataset, branch);
     return res.status(200).json({ success: true, dataset: { id: dataset.id, name: dataset.name, category: dataset.category, format: dataset.format, path: dataset.path, description: dataset.description }, content: file.content, sha: file.sha, htmlUrl: file.htmlUrl, branch });
