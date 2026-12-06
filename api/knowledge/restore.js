@@ -1,5 +1,5 @@
 "use strict";
-const { requireKnowledgeAdmin, getDataset, readGitHubFile, writeGitHubFile, githubRequest } = require("../../lib/knowledge-cms");
+const { requireKnowledgeAdmin, getDataset, readGitHubFile, writeGitHubFile } = require("../../lib/knowledge-cms");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
@@ -9,7 +9,6 @@ module.exports = async function handler(req, res) {
     const body = req.body || {};
     const dataset = getDataset(body.id);
     if (typeof body.commitSha !== "string" || !/^[a-f0-9]{40}$/i.test(body.commitSha)) return res.status(400).json({ success: false, error: "A valid historical commit is required." });
-    const config = require("../../lib/knowledge-cms");
     const branch = String(process.env.GITHUB_BRANCH || "main").trim();
     const historical = await readGitHubFile(dataset, body.commitSha);
     const current = await readGitHubFile(dataset, branch);
