@@ -5,6 +5,27 @@ const {
   writeGitHubFile, githubRequest, getGitHubConfig
 } = require("../lib/knowledge-cms");
 
+
+function validateExistingSchema(previous, next, location) {
+  const where = location || "root";
+  if (previous === null || previous === undefined) return;
+  if (Array.isArray(previous)) {
+    if (!Array.isArray(next)) throw new Error(where + " must remain an array.");
+    const count = Math.min(previous.length, next.length);
+    for (let i = 0; i < count; i++) validateExistingSchema(previous[i], next[i], where + "[" + i + "]");
+    return;
+  }
+  if (typeof previous === "object") {
+    if (!next || typeof next !== "object" || Array.isArray(next)) throw new Error(where + " must remain an object.");
+    for (const key of Object.keys(previous)) {
+      if (!Object.prototype.hasOwnProperty.call(next, key)) throw new Error("Existing field " + where + "." + key + " cannot be removed in Knowledge Studio.");
+      validateExistingSchema(previous[key], next[key], where + "." + key);
+    }
+    return;
+  }
+  if (typeof previous !== typeof next) throw new Error(where + " must retain its original " + typeof previous + " data type.");
+}
+
 function replyError(res, error) {
   return res.status(error.statusCode || 500).json({
     success: false,
@@ -76,6 +97,8 @@ module.exports = async function handler(req, res) {
         let oldParsed;
         try { oldParsed = JSON.parse(current.content); } catch (_) { oldParsed = null; }
         if (Array.isArray(oldParsed) !== Array.isArray(parsed)) return res.status(400).json({ success:false, error:"The JSON root type cannot be changed." });
+        try { validateExistingSchema(oldParsed, parsed, dataset.id); }
+        catch (error) { return res.status(400).json({ success:false, error:error.message }); }
         body.content = JSON.stringify(parsed, null, 2) + "\n";
       } else {
         const current = await readGitHubFile(dataset, branch);
