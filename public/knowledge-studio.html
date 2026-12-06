@@ -34,13 +34,14 @@
       </div>
       <div class="ks-description" id="fileDescription">Select one of the 17 knowledge files to begin editing.</div>
       <div class="ks-toolbar">
-        <div class="ks-mode-tabs"><button class="ks-mode active" data-mode="edit">Source</button><button class="ks-mode" data-mode="records" id="recordsTab">Records</button><button class="ks-mode" data-mode="preview" id="previewTab">Preview</button></div>
+        <div class="ks-mode-tabs"><button class="ks-mode active" data-mode="records" id="recordsTab">Table editor</button><button class="ks-mode" data-mode="rich" id="richTab">Formatted editor</button></div>
         <div class="ks-toolbar-actions"><button class="ks-btn ks-btn-quiet" id="reloadBtn" disabled>↻ Reload</button><button class="ks-btn ks-btn-quiet" id="formatBtn" disabled>Format JSON</button><button class="ks-btn ks-btn-primary" id="saveBtn" disabled>Save changes</button></div>
       </div>
       <div class="ks-editor-area" id="editorArea">
         <div class="ks-editor-head"><div><strong id="editorHeading">File editor</strong><span id="editorHint">Select a file to view its contents</span></div><span class="ks-line-count" id="lineCount">—</span></div>
-        <textarea id="contentEditor" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Choose a file from the left panel…" disabled></textarea>
-        <div id="markdownPreview" class="ks-markdown-preview" hidden></div>
+        <textarea id="contentEditor" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Document data" disabled hidden></textarea>
+        <div id="richToolbar" class="ks-rich-toolbar" hidden><div class="ks-rich-group"><button type="button" data-command="bold" title="Bold (Ctrl+B)"><b>B</b></button><button type="button" data-command="italic" title="Italic (Ctrl+I)"><i>I</i></button><button type="button" data-command="underline" title="Underline (Ctrl+U)"><u>U</u></button><span class="ks-rich-separator"></span><button type="button" data-command="insertUnorderedList" title="Bulleted list">• List</button><button type="button" data-command="insertOrderedList" title="Numbered list">1. List</button><span class="ks-rich-separator"></span><button type="button" data-command="formatBlock" data-value="h2">Heading</button><button type="button" data-command="formatBlock" data-value="p">Paragraph</button><button type="button" data-command="removeFormat" title="Clear formatting">Clear</button></div><div class="ks-rich-group"><button type="button" data-command="undo">↶</button><button type="button" data-command="redo">↷</button><span class="ks-rich-help">Keyboard shortcuts: Ctrl+B · Ctrl+I · Ctrl+U</span></div></div>
+        <div id="markdownPreview" class="ks-markdown-preview ks-rich-canvas" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Formatted document editor" hidden></div>
         <div id="recordEditor" class="ks-record-editor" hidden></div>
       </div>
       <div class="ks-bottom-bar"><div class="ks-validation" id="validationMessage"><span class="ks-status-dot"></span><span>Select a dataset to start.</span></div><div class="ks-bottom-right"><span id="lastSaved">Changes are committed to GitHub</span><button class="ks-btn ks-btn-danger-quiet" id="discardBtn" disabled>Discard edits</button></div></div>

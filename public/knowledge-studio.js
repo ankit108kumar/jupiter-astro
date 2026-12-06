@@ -56,6 +56,43 @@
   function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   }
+  function htmlToMarkdown(root) {
+    function inline(node) {
+      if (node.nodeType === Node.TEXT_NODE) return node.nodeValue.replace(/\\|/g, "\\\\|");
+      if (node.nodeType !== Node.ELEMENT_NODE) return "";
+      const tag = node.tagName.toLowerCase();
+      const inner = Array.from(node.childNodes).map(inline).join("");
+      if (tag === "br") return "<br>";
+      if (tag === "strong" || tag === "b") return "**" + inner + "**";
+      if (tag === "em" || tag === "i") return "*" + inner + "*";
+      if (tag === "u") return "<u>" + inner + "</u>";
+      if (tag === "code") return "`" + inner + "`";
+      if (tag === "a") return inner;
+      return inner;
+    }
+    function block(node) {
+      if (node.nodeType === Node.TEXT_NODE) return node.nodeValue.trim() ? node.nodeValue : "";
+      if (node.nodeType !== Node.ELEMENT_NODE) return "";
+      const tag = node.tagName.toLowerCase();
+      if (tag === "table") {
+        const rows = Array.from(node.querySelectorAll("tr"));
+        if (!rows.length) return "";
+        const cells = row => Array.from(row.children).map(cell => inline(cell).replace(/\|/g, "\\\\|").replace(/\r?\n/g, "<br>"));
+        const first = cells(rows[0]);
+        const output = ["| " + first.join(" | ") + " |", "| " + first.map(() => "---").join(" | ") + " |"];
+        rows.slice(1).forEach(row => output.push("| " + cells(row).join(" | ") + " |"));
+        return output.join("\n");
+      }
+      if (tag === "ul" || tag === "ol") {
+        return Array.from(node.children).map((li, i) => (tag === "ul" ? "- " : (i + 1) + ". ") + Array.from(li.childNodes).map(child => child.nodeType === Node.ELEMENT_NODE && ["ul","ol"].includes(child.tagName.toLowerCase()) ? block(child) : inline(child)).join("")).join("\n");
+      }
+      const content = Array.from(node.childNodes).map(child => child.nodeType === Node.ELEMENT_NODE && /^(p|div|h[1-6]|blockquote|ul|ol|table)$/.test(child.tagName.toLowerCase()) ? block(child) : inline(child)).join("");
+      if (/^h[1-6]$/.test(tag)) return "#".repeat(Number(tag[1])) + " " + content;
+      if (tag === "p" || tag === "div" || tag === "blockquote") return content;
+      return content;
+    }
+    return Array.from(root.children).map(block).filter(Boolean).join("\n\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+  }
   function markdownToHTML(source) {
     const lines = String(source).split(/\r?\n/);
     let html = "", inCode = false, inList = false, inTable = false;
@@ -63,6 +100,7 @@
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/\*(.+?)\*/g, "<em>$1</em>")
       .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/&lt;br\\s*\\/?&gt;/gi, "<br>")
       .replace(/&lt;(https?:\/\/[^&]+)&gt;/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
     for (const line of lines) {
       if (/^\s*```/.test(line)) { if (inList) { html += "</ul>"; inList = false; } if (inTable) { html += "</tbody></table>"; inTable = false; } html += inCode ? "</code></pre>" : "<pre><code>"; inCode = !inCode; continue; }
@@ -106,16 +144,23 @@
     els.lineCount.textContent = text ? text.split("\n").length + " lines · " + new Blob([text]).size.toLocaleString() + " bytes" : "—";
   }
   function setMode(mode) {
+    const isMD = !!(state.selected && state.selected.format === "md");
+    if (mode === "source") mode = isMD ? "rich" : "records";
     state.mode = mode;
     document.querySelectorAll(".ks-mode").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
-    const preview = mode === "preview" && state.selected && state.selected.format === "md";
+    const rich = mode === "rich" && isMD;
     const records = mode === "records" && state.selected && state.selected.format === "json";
-    els.editor.hidden = !!preview || !!records;
-    els.preview.hidden = !preview;
+    els.editor.hidden = true;
+    els.preview.hidden = !rich;
     els.recordEditor.hidden = !records;
-    els.editorHeading.textContent = preview ? "Rendered Markdown" : records ? "Structured record editor" : state.selected && state.selected.format === "md" ? "Markdown source" : "JSON source";
-    els.editorHint.textContent = preview ? "Preview only · edits are made in Source" : records ? "Edit individual records without navigating the full JSON document" : "Direct file editing · original file schema and keys are preserved";
-    if (preview) els.preview.innerHTML = markdownToHTML(els.editor.value);
+    const toolbar = $("richToolbar");
+    if (toolbar) toolbar.hidden = !rich;
+    if (els.recordsTab) els.recordsTab.hidden = !state.selected || state.selected.format !== "json";
+    const richTab = $("richTab");
+    if (richTab) richTab.hidden = !state.selected || state.selected.format !== "md";
+    els.editorHeading.textContent = rich ? "Formatted document editor" : records ? "Structured table editor" : "Select a document";
+    els.editorHint.textContent = rich ? "Edit the document directly · select text and use formatting controls or keyboard shortcuts" : records ? "Edit structured records while preserving the original JSON schema" : "Choose a document from the library";
+    if (rich) els.preview.innerHTML = markdownToHTML(els.editor.value);
     if (records) renderRecordEditor();
   }
 
@@ -260,7 +305,7 @@
       els.reload.disabled = false; els.formatBtn.disabled = dataset.format !== "json"; els.historyBtn.disabled = false; els.previewTab.disabled = dataset.format !== "md"; els.recordsTab.disabled = dataset.format !== "json"; state.recordCollection = null; state.recordKey = null;
       message("Loaded successfully. Edits are not live until saved and deployed.", "ok");
       updateCounts();
-      setMode("edit");
+      setMode(dataset.format === "md" ? "rich" : "records");
       setDirty(false);
     } catch (error) {
       els.editor.value = "";
@@ -355,8 +400,24 @@
   els.editor.addEventListener("input", () => {
     state.dirty = els.editor.value !== state.original;
     setDirty(state.dirty); updateCounts();
-    if (state.mode === "preview" && state.selected && state.selected.format === "md") els.preview.innerHTML = markdownToHTML(els.editor.value);
     if (state.mode === "records") renderRecordEditor();
+  });
+  els.preview.addEventListener("input", () => {
+    if (!state.selected || state.selected.format !== "md") return;
+    els.editor.value = htmlToMarkdown(els.preview);
+    state.dirty = els.editor.value !== state.original;
+    setDirty(state.dirty); updateCounts();
+  });
+  $("richToolbar").addEventListener("mousedown", event => {
+    if (event.target.closest("button")) event.preventDefault();
+  });
+  $("richToolbar").addEventListener("click", event => {
+    const button = event.target.closest("[data-command]");
+    if (!button) return;
+    els.preview.focus();
+    const command = button.dataset.command;
+    document.execCommand(command, false, button.dataset.value || null);
+    els.preview.dispatchEvent(new Event("input", { bubbles:true }));
   });
   document.querySelectorAll(".ks-mode").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
   els.save.addEventListener("click", save);
