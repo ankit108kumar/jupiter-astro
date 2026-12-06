@@ -58,7 +58,7 @@
   }
   function htmlToMarkdown(root) {
     function inline(node) {
-      if (node.nodeType === Node.TEXT_NODE) return node.nodeValue.replace(/\\|/g, "\\\\|");
+      if (node.nodeType === Node.TEXT_NODE) return node.nodeValue.replace(/\|/g, "\\|");
       if (node.nodeType !== Node.ELEMENT_NODE) return "";
       const tag = node.tagName.toLowerCase();
       const inner = Array.from(node.childNodes).map(inline).join("");
@@ -77,7 +77,7 @@
       if (tag === "table") {
         const rows = Array.from(node.querySelectorAll("tr"));
         if (!rows.length) return "";
-        const cells = row => Array.from(row.children).map(cell => inline(cell).replace(/\|/g, "\\\\|").replace(/\r?\n/g, "<br>"));
+        const cells = row => Array.from(row.children).map(cell => inline(cell).replace(/\|/g, "\\|").replace(/\r?\n/g, "<br>"));
         const first = cells(rows[0]);
         const output = ["| " + first.join(" | ") + " |", "| " + first.map(() => "---").join(" | ") + " |"];
         rows.slice(1).forEach(row => output.push("| " + cells(row).join(" | ") + " |"));
@@ -100,7 +100,7 @@
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/\*(.+?)\*/g, "<em>$1</em>")
       .replace(/`([^`]+)`/g, "<code>$1</code>")
-      .replace(/&lt;br\\s*\\/?&gt;/gi, "<br>")
+      .replace(/&lt;br\s*\/?&gt;/gi, "<br>")
       .replace(/&lt;(https?:\/\/[^&]+)&gt;/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
     for (const line of lines) {
       if (/^\s*```/.test(line)) { if (inList) { html += "</ul>"; inList = false; } if (inTable) { html += "</tbody></table>"; inTable = false; } html += inCode ? "</code></pre>" : "<pre><code>"; inCode = !inCode; continue; }
