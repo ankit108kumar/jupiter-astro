@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Knowledge Studio | Jupiter Astro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/knowledge-studio.css">
+</head>
+<body>
+<div class="ks-shell">
+  <aside class="ks-sidebar">
+    <a class="ks-brand" href="/8a9K79m85R0t2B7x6C7p48n8V16d0J85.html"><span class="ks-brand-mark">✦</span><span><strong>Jupiter Astro</strong><small>Knowledge Studio</small></span></a>
+    <div class="ks-sidebar-label">KNOWLEDGE LIBRARY</div>
+    <label class="ks-search"><span>⌕</span><input id="datasetSearch" type="search" placeholder="Find a dataset…" autocomplete="off"></label>
+    <nav id="datasetNav" class="ks-dataset-nav" aria-label="Knowledge datasets"><div class="ks-loading">Loading library…</div></nav>
+    <div class="ks-sidebar-bottom">
+      <div class="ks-user"><span class="ks-avatar" id="userAvatar">A</span><span><strong id="userEmail">Verifying admin…</strong><small>Knowledge administrator</small></span></div>
+      <a class="ks-back-link" href="/8a9K79m85R0t2B7x6C7p48n8V16d0J85.html">← Back to workspace</a>
+    </div>
+  </aside>
+  <main class="ks-main">
+    <header class="ks-topbar">
+      <div><div class="ks-eyebrow">CONTENT MANAGEMENT</div><h1>Knowledge Studio</h1><p>Manage the reference data used by Jupiter Astro.</p></div>
+      <div class="ks-top-actions"><span class="ks-branch" id="branchLabel">main</span><button class="ks-btn ks-btn-quiet" id="historyBtn" disabled>↶ Revision history</button></div>
+    </header>
+    <section class="ks-workspace">
+      <div class="ks-filebar">
+        <div class="ks-fileidentity"><span class="ks-file-icon" id="fileIcon">{ }</span><div><h2 id="fileName">Select a dataset</h2><div class="ks-file-path" id="filePath">Choose a knowledge file from the library</div></div></div>
+        <div class="ks-file-meta"><span id="fileFormat" class="ks-tag">JSON</span><span id="fileState" class="ks-state">No file selected</span></div>
+      </div>
+      <div class="ks-description" id="fileDescription">Select one of the 17 knowledge files to begin editing.</div>
+      <div class="ks-toolbar">
+        <div class="ks-mode-tabs"><button class="ks-mode active" data-mode="edit">Source</button><button class="ks-mode" data-mode="records" id="recordsTab">Records</button><button class="ks-mode" data-mode="preview" id="previewTab">Preview</button></div>
+        <div class="ks-toolbar-actions"><button class="ks-btn ks-btn-quiet" id="reloadBtn" disabled>↻ Reload</button><button class="ks-btn ks-btn-quiet" id="formatBtn" disabled>Format JSON</button><button class="ks-btn ks-btn-primary" id="saveBtn" disabled>Save changes</button></div>
+      </div>
+      <div class="ks-editor-area" id="editorArea">
+        <div class="ks-editor-head"><div><strong id="editorHeading">File editor</strong><span id="editorHint">Select a file to view its contents</span></div><span class="ks-line-count" id="lineCount">—</span></div>
+        <textarea id="contentEditor" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Choose a file from the left panel…" disabled></textarea>
+        <div id="markdownPreview" class="ks-markdown-preview" hidden></div>
+        <div id="recordEditor" class="ks-record-editor" hidden></div>
+      </div>
+      <div class="ks-bottom-bar"><div class="ks-validation" id="validationMessage"><span class="ks-status-dot"></span><span>Select a dataset to start.</span></div><div class="ks-bottom-right"><span id="lastSaved">Changes are committed to GitHub</span><button class="ks-btn ks-btn-danger-quiet" id="discardBtn" disabled>Discard edits</button></div></div>
+    </section>
+    <footer class="ks-footer"><span>Jupiter Astro · Knowledge Studio</span><span>Changes are versioned in GitHub</span></footer>
+  </main>
+</div>
+<div class="ks-toast" id="toast" role="status" aria-live="polite"></div>
+<div class="ks-modal-backdrop" id="historyModal" hidden>
+  <section class="ks-modal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <header><div><div class="ks-eyebrow">GIT VERSION HISTORY</div><h2 id="historyTitle">Revision history</h2><p id="historySubtitle">Previous saved versions of this file</p></div><button class="ks-icon-btn" id="closeHistory" aria-label="Close">×</button></header>
+    <div id="historyList" class="ks-history-list"><div class="ks-loading">Loading revisions…</div></div>
+    <div class="ks-modal-foot">Restoring a revision creates a new commit. It does not erase later history.</div>
+  </section>
+</div>
+<script type="module">
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+const firebaseConfig = { apiKey:"AIzaSyDwXS689Y4gdyuD9-3ThCwsDiSHkyuNFpU", authDomain:"jupiter-astro.firebaseapp.com", projectId:"jupiter-astro", storageBucket:"jupiter-astro.firebasestorage.app", messagingSenderId:"867320173550", appId:"1:867320173550:web:fead03b3b96c8fd01034ff" };
+const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+const auth = getAuth(app);
+window.__knowledgeAuth = { auth, onAuthStateChanged };
+window.dispatchEvent(new Event("knowledge-auth-ready"));
+</script>
+<script src="/knowledge-studio.js" defer></script>
+</body>
+</html>
