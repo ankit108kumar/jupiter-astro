@@ -378,7 +378,10 @@
   }
   els.nav.addEventListener("click", event => { const button = event.target.closest("[data-id]"); if (button) loadDataset(button.dataset.id, false); });
   els.search.addEventListener("input", renderNav);
-  els.recordEditor.addEventListener("change", event => {\n    const control = event.target.closest("[data-json-value]");\n    if (control) applyJsonControl(control);\n  });\n  els.editor.addEventListener("input", () => {
+  els.recordEditor.addEventListener("change", event => {
+    const control = event.target.closest("[data-json-value]");
+    if (control) applyJsonControl(control);
+  });\n  els.editor.addEventListener("input", () => {
     state.dirty = els.editor.value !== state.original;
     setDirty(state.dirty); updateCounts();
     if (state.mode === "records") renderRecordEditor();
