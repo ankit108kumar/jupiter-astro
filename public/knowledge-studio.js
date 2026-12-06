@@ -302,7 +302,7 @@
       els.lastSaved.textContent = "Latest version loaded from GitHub";
       els.state.textContent = "Saved version";
       els.state.style.color = "#8f8a97";
-      els.reload.disabled = false; els.formatBtn.disabled = dataset.format !== "json"; els.historyBtn.disabled = false; els.previewTab.disabled = dataset.format !== "md"; els.recordsTab.disabled = dataset.format !== "json"; state.recordCollection = null; state.recordKey = null;
+      els.reload.disabled = false; els.formatBtn.disabled = dataset.format !== "json"; els.historyBtn.disabled = false; state.recordCollection = null; state.recordKey = null;
       message("Loaded successfully. Edits are not live until saved and deployed.", "ok");
       updateCounts();
       setMode(dataset.format === "md" ? "rich" : "records");
