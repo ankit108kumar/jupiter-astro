@@ -13,7 +13,7 @@
     name:$("fileName"), path:$("filePath"), description:$("fileDescription"), format:$("fileFormat"),
     icon:$("fileIcon"), state:$("fileState"), validation:$("validationMessage"), save:$("saveBtn"),
     reload:$("reloadBtn"), discard:$("discardBtn"), formatBtn:$("formatBtn"), historyBtn:$("historyBtn"),
-    previewTab:$("previewTab"), recordsTab:$("recordsTab"), recordEditor:$("recordEditor"), editorHeading:$("editorHeading"), editorHint:$("editorHint"),
+    previewTab:$("previewTab"), recordsTab:$("recordsTab"), rawTab:$("rawTab"), recordEditor:$("recordEditor"), editorHeading:$("editorHeading"), editorHint:$("editorHint"),
     lineCount:$("lineCount"), lastSaved:$("lastSaved"), branch:$("branchLabel"), toast:$("toast"),
     historyModal:$("historyModal"), historyList:$("historyList"), historyTitle:$("historyTitle"),
     historySubtitle:$("historySubtitle")
@@ -145,21 +145,26 @@
   }
   function setMode(mode) {
     const isMD = !!(state.selected && state.selected.format === "md");
-    if (mode === "source") mode = isMD ? "rich" : "records";
+    const isJSON = !!(state.selected && state.selected.format === "json");
+    if (mode === "rich" && !isMD) mode = "records";
+    if (mode === "records" && !isJSON) mode = "rich";
+    if (mode === "source" && !isJSON) mode = "rich";
     state.mode = mode;
     document.querySelectorAll(".ks-mode").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
     const rich = mode === "rich" && isMD;
-    const records = mode === "records" && state.selected && state.selected.format === "json";
-    els.editor.hidden = true;
+    const records = mode === "records" && isJSON;
+    const source = mode === "source" && isJSON;
+    els.editor.hidden = !source;
     els.preview.hidden = !rich;
     els.recordEditor.hidden = !records;
     const toolbar = $("richToolbar");
     if (toolbar) toolbar.hidden = !rich;
-    if (els.recordsTab) els.recordsTab.hidden = !state.selected || state.selected.format !== "json";
+    if (els.recordsTab) els.recordsTab.hidden = !isJSON;
+    if (els.rawTab) els.rawTab.hidden = !isJSON;
     const richTab = $("richTab");
-    if (richTab) richTab.hidden = !state.selected || state.selected.format !== "md";
-    els.editorHeading.textContent = rich ? "Formatted document editor" : records ? "Structured table editor" : "Select a document";
-    els.editorHint.textContent = rich ? "Edit the document directly · select text and use formatting controls or keyboard shortcuts" : records ? "Edit structured records while preserving the original JSON schema" : "Choose a document from the library";
+    if (richTab) richTab.hidden = !isMD;
+    els.editorHeading.textContent = rich ? "Formatted document editor" : records ? "Formatted JSON editor" : source ? "Raw JSON source" : "Select a document";
+    els.editorHint.textContent = rich ? "Edit the document directly · select text and use formatting controls or keyboard shortcuts" : records ? "Edit nested objects, arrays and values in a readable document layout" : source ? "Advanced mode · edit the original JSON source directly" : "Choose a document from the library";
     if (rich) els.preview.innerHTML = markdownToHTML(els.editor.value);
     if (records) renderRecordEditor();
   }
@@ -174,98 +179,74 @@
       .map(([key, value]) => ({ path: [key], label: key, value }));
   }
   function recordKeyToken(key) { return encodeURIComponent(JSON.stringify(key)); }
+  function setJsonAtPath(root, path, value) {
+    let target = root;
+    for (let i = 0; i < path.length - 1; i++) target = target[path[i]];
+    if (path.length) target[path[path.length - 1]] = value;
+    return root;
+  }
+  function jsonValueControl(value, path, label) {
+    const encoded = escapeHTML(JSON.stringify(path));
+    const title = escapeHTML(label);
+    if (typeof value === "boolean") {
+      return '<label class="ks-json-field ks-json-boolean"><span>' + title + '</span><span class="ks-record-bool"><input type="checkbox" data-json-value="true" data-json-path="' + encoded + '"' + (value ? ' checked' : '') + '> ' + (value ? 'True' : 'False') + '</span></label>';
+    }
+    if (value === null) {
+      return '<label class="ks-json-field"><span>' + title + '</span><input type="text" value="null" disabled><small>Null value · edit in Raw JSON to change its type</small></label>';
+    }
+    if (typeof value === "number") {
+      return '<label class="ks-json-field"><span>' + title + '</span><input type="number" step="any" data-json-value="true" data-json-type="number" data-json-path="' + encoded + '" value="' + escapeHTML(value) + '"></label>';
+    }
+    const longText = String(value).length > 100 || /[\r\n]/.test(String(value)) || /<br\s*\/?\s*>/i.test(String(value));
+    if (longText) {
+      return '<label class="ks-json-field ks-json-field-wide"><span>' + title + '</span><textarea data-json-value="true" data-json-type="string" data-json-path="' + encoded + '">' + escapeHTML(value) + '</textarea></label>';
+    }
+    return '<label class="ks-json-field"><span>' + title + '</span><input type="text" data-json-value="true" data-json-type="string" data-json-path="' + encoded + '" value="' + escapeHTML(value) + '"></label>';
+  }
+  function renderJsonNode(key, value, path, depth) {
+    const title = escapeHTML(key);
+    if (Array.isArray(value)) {
+      const children = value.map((item, index) => renderJsonNode("Item " + (index + 1), item, path.concat(index), depth + 1)).join("");
+      return '<details class="ks-json-node ks-json-array" ' + (depth < 1 ? 'open' : '') + '><summary><span>' + title + '</span><small>Array · ' + value.length + ' items</small></summary><div class="ks-json-children">' + (children || '<div class="ks-record-empty">Empty array</div>') + '</div></details>';
+    }
+    if (value && typeof value === "object") {
+      const entries = Object.entries(value);
+      const children = entries.map(([childKey, child]) => renderJsonNode(childKey, child, path.concat(childKey), depth + 1)).join("");
+      return '<details class="ks-json-node ks-json-object" ' + (depth < 1 ? 'open' : '') + '><summary><span>' + title + '</span><small>Object · ' + entries.length + ' fields</small></summary><div class="ks-json-children">' + (children || '<div class="ks-record-empty">Empty object</div>') + '</div></details>';
+    }
+    return jsonValueControl(value, path, key);
+  }
   function renderRecordEditor() {
     if (!state.selected || state.selected.format !== "json") return;
     let root;
     try { root = JSON.parse(els.editor.value); }
-    catch (_) { els.recordEditor.innerHTML = '<div class="ks-record-empty">Fix the JSON syntax in Source before using the Records editor.</div>'; return; }
-    const collections = recordCollections(root);
-    if (!collections.length) { els.recordEditor.innerHTML = '<div class="ks-record-empty">This JSON document has no top-level record collection. Use Source to edit its fields directly.</div>'; return; }
-    let selected = collections.find(item => JSON.stringify(item.path) === JSON.stringify(state.recordCollection)) || collections[0];
-    state.recordCollection = selected.path;
-    const entries = Array.isArray(selected.value)
-      ? selected.value.map((value, index) => ({ key:index, label:"Record " + (index + 1), value }))
-      : Object.entries(selected.value).map(([key, value]) => ({ key, label:key, value }));
-    if (!entries.length) state.recordKey = null;
-    else if (!entries.some(item => String(item.key) === String(state.recordKey))) state.recordKey = entries[0].key;
-    const selectedEntry = entries.find(item => String(item.key) === String(state.recordKey));
-    const collectionOptions = collections.map(item => '<option value="' + recordKeyToken(item.path) + '"' + (JSON.stringify(item.path) === JSON.stringify(selected.path) ? ' selected' : '') + '>' + escapeHTML(item.label) + ' · ' + (Array.isArray(item.value) ? item.value.length : Object.keys(item.value).length) + '</option>').join("");
-    const recordOptions = entries.map(item => '<option value="' + recordKeyToken(item.key) + '"' + (selectedEntry && String(item.key) === String(selectedEntry.key) ? ' selected' : '') + '>' + escapeHTML(item.label) + '</option>').join("");
-    let fields = "";
-    if (selectedEntry) {
-      const value = selectedEntry.value;
-      if (value && typeof value === "object" && !Array.isArray(value)) {
-        fields = Object.entries(value).map(([key, field]) => {
-          const label = '<label class="ks-record-field"><span>' + escapeHTML(key) + '</span>';
-          if (typeof field === "boolean") return label + '<span class="ks-record-bool"><input type="checkbox" data-record-field="' + escapeHTML(key) + '"' + (field ? ' checked' : '') + '> ' + (field ? 'True' : 'False') + '</span></label>';
-          if (field !== null && typeof field === "object") return label + '<textarea data-record-field="' + escapeHTML(key) + '" data-record-json="true" spellcheck="false">' + escapeHTML(JSON.stringify(field, null, 2)) + '</textarea></label>';
-          if (typeof field === "string" && field.length > 130) return label + '<textarea data-record-field="' + escapeHTML(key) + '">' + escapeHTML(field) + '</textarea></label>';
-          return label + '<input type="' + (typeof field === "number" ? "number" : "text") + '" data-record-field="' + escapeHTML(key) + '" value="' + escapeHTML(field == null ? "" : field) + '"' + (typeof field === "number" ? ' step="any"' : '') + '></label>';
-        }).join("");
-      } else {
-        fields = '<label class="ks-record-field"><span>Value</span><textarea data-record-value="true" data-record-json="' + (typeof value === "object" ? "true" : "false") + '">' + escapeHTML(typeof value === "string" ? value : JSON.stringify(value, null, 2)) + '</textarea></label>';
-      }
-    }
-    els.recordEditor.innerHTML = '<div class="ks-record-toolbar"><label>Collection<select id="ksCollectionSelect">' + collectionOptions + '</select></label><label>Record<select id="ksRecordSelect"' + (!entries.length ? ' disabled' : '') + '>' + recordOptions + '</select></label><div class="ks-record-actions"><button type="button" class="ks-btn ks-btn-quiet" id="ksAddRecord">＋ Add record</button><button type="button" class="ks-btn ks-btn-danger-quiet" id="ksDeleteRecord"' + (!selectedEntry ? ' disabled' : '') + '>Delete</button></div></div>' +
-      (selectedEntry ? '<div class="ks-record-form-head"><strong>Edit record</strong><span>Changes are applied to the document only when you click Apply record changes.</span></div><div class="ks-record-fields">' + fields + '</div><div class="ks-record-form-foot"><button type="button" class="ks-btn ks-btn-primary" id="ksApplyRecord">Apply record changes</button></div>' : '<div class="ks-record-empty">This collection is empty. Add a record to begin.</div>');
-    const collectionSelect = $("ksCollectionSelect");
-    collectionSelect.addEventListener("change", () => { state.recordCollection = JSON.parse(decodeURIComponent(collectionSelect.value)); state.recordKey = null; renderRecordEditor(); });
-    const recordSelect = $("ksRecordSelect");
-    if (recordSelect) recordSelect.addEventListener("change", () => { state.recordKey = JSON.parse(decodeURIComponent(recordSelect.value)); renderRecordEditor(); });
-    $("ksAddRecord").addEventListener("click", () => {
-      const doc = JSON.parse(els.editor.value);
-      const collection = getAtPath(doc, state.recordCollection);
-      let key;
-      if (Array.isArray(collection)) { key = collection.length; collection.push({}); }
-      else { let n = 1; while (Object.prototype.hasOwnProperty.call(collection, "newRecord" + n)) n++; key = "newRecord" + n; collection[key] = {}; }
-      writeRecordDocument(doc);
-      state.recordKey = key;
-      renderRecordEditor();
-    });
-    const deleteButton = $("ksDeleteRecord");
-    if (deleteButton) deleteButton.addEventListener("click", () => {
-      if (!confirm("Delete this record from the JSON document?")) return;
-      const doc = JSON.parse(els.editor.value);
-      const collection = getAtPath(doc, state.recordCollection);
-      if (Array.isArray(collection)) collection.splice(Number(state.recordKey), 1);
-      else delete collection[state.recordKey];
-      state.recordKey = null;
-      writeRecordDocument(doc);
-      renderRecordEditor();
-    });
-    const applyButton = $("ksApplyRecord");
-    if (applyButton) applyButton.addEventListener("click", () => {
-      const doc = JSON.parse(els.editor.value);
-      const collection = getAtPath(doc, state.recordCollection);
-      const record = Array.isArray(collection) ? collection[Number(state.recordKey)] : collection[state.recordKey];
-      const form = els.recordEditor;
-      try {
-        if (record && typeof record === "object" && !Array.isArray(record)) {
-          form.querySelectorAll("[data-record-field]").forEach(control => {
-            const key = control.dataset.recordField;
-            if (control.type === "checkbox") record[key] = control.checked;
-            else if (control.dataset.recordJson === "true") record[key] = JSON.parse(control.value);
-            else if (typeof record[key] === "number") {
-              const number = Number(control.value);
-              if (!Number.isFinite(number)) throw new Error("Enter a valid number for " + key + ".");
-              record[key] = number;
-            } else record[key] = control.value;
-          });
-        } else {
-        const control = form.querySelector("[data-record-value]");
-        if (control) {
-          if (control.dataset.recordJson === "true") {
-            try { const value = JSON.parse(control.value); if (Array.isArray(collection)) collection[Number(state.recordKey)] = value; else collection[state.recordKey] = value; }
-            catch (error) { toast("Invalid JSON value: " + error.message); return; }
-          } else if (Array.isArray(collection)) collection[Number(state.recordKey)] = control.value;
-          else collection[state.recordKey] = control.value;
-        }
-        }
-      } catch (error) { toast("Record validation failed: " + error.message); return; }
-      writeRecordDocument(doc);
-      toast("Record changes applied to the document. Save changes to commit them.");
-    });
+    catch (_) { els.recordEditor.innerHTML = '<div class="ks-record-empty">JSON syntax is invalid. Switch to Raw JSON to correct it.</div>'; return; }
+    if (!root || typeof root !== "object") { els.recordEditor.innerHTML = '<div class="ks-record-empty">The JSON root must be an object or array.</div>'; return; }
+    const content = Array.isArray(root)
+      ? root.map((item, index) => renderJsonNode("Record " + (index + 1), item, [index], 0)).join("")
+      : Object.entries(root).map(([key, value]) => renderJsonNode(key, value, [key], 0)).join("");
+    els.recordEditor.innerHTML = '<div class="ks-json-document-head"><div><strong>Structured document</strong><span>Nested values are editable · original JSON keys and data types are retained</span></div><span class="ks-json-root-meta">' + (Array.isArray(root) ? 'Array · ' + root.length + ' items' : 'Object · ' + Object.keys(root).length + ' fields') + '</span></div><div class="ks-json-tree">' + content + '</div>';
   }
+  function applyJsonControl(control) {
+    let path;
+    try { path = JSON.parse(control.dataset.jsonPath); }
+    catch (_) { toast("Unable to identify this JSON field."); return; }
+    const doc = JSON.parse(els.editor.value);
+    let value;
+    if (control.type === "checkbox") value = control.checked;
+    else if (control.dataset.jsonType === "number") {
+      if (control.value.trim() === "") { toast("A numeric field cannot be empty."); return; }
+      value = Number(control.value);
+      if (!Number.isFinite(value)) { toast("Enter a valid number."); return; }
+    } else value = control.value;
+    setJsonAtPath(doc, path, value);
+    writeRecordDocument(doc);
+    if (control.type === "checkbox") {
+      const stateLabel = control.parentElement && control.parentElement.lastChild;
+      if (stateLabel && stateLabel.nodeType === Node.TEXT_NODE) stateLabel.textContent = value ? " True" : " False";
+    }
+  }
+
   function writeRecordDocument(doc) {
     els.editor.value = JSON.stringify(doc, null, 2) + "\n";
     state.dirty = els.editor.value !== state.original;
@@ -397,6 +378,10 @@
   }
   els.nav.addEventListener("click", event => { const button = event.target.closest("[data-id]"); if (button) loadDataset(button.dataset.id, false); });
   els.search.addEventListener("input", renderNav);
+  els.recordEditor.addEventListener("change", event => {
+    const control = event.target.closest("[data-json-value]");
+    if (control) applyJsonControl(control);
+  });
   els.editor.addEventListener("input", () => {
     state.dirty = els.editor.value !== state.original;
     setDirty(state.dirty); updateCounts();
@@ -422,7 +407,7 @@
   document.querySelectorAll(".ks-mode").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
   els.save.addEventListener("click", save);
   els.reload.addEventListener("click", () => state.selected && loadDataset(state.selected.id, false));
-  els.discard.addEventListener("click", () => { if (!state.selected || !confirm("Discard all unsaved edits?")) return; els.editor.value = state.original; setDirty(false); updateCounts(); message("Unsaved changes discarded.", "ok"); });
+  els.discard.addEventListener("click", () => { if (!state.selected || !confirm("Discard all unsaved edits?")) return; els.editor.value = state.original; setDirty(false); updateCounts(); if (state.mode === "records") renderRecordEditor(); if (state.mode === "rich") els.preview.innerHTML = markdownToHTML(els.editor.value); message("Unsaved changes discarded.", "ok"); });
   els.formatBtn.addEventListener("click", formatJSON);
   els.historyBtn.addEventListener("click", loadHistory);
   $("closeHistory").addEventListener("click", () => els.historyModal.hidden = true);
