@@ -106,12 +106,22 @@
         '<section class="jdr-search-card" aria-label="Degree return search parameters">' +
           '<div class="jdr-card-heading"><div><h2>Degree Return</h2><p>Find every exact transit crossing of a natal or custom zodiac degree</p></div><span class="jdr-phase-label">RESEARCH TOOL</span></div>' +
           '<div class="jdr-form-grid">' +
-            '<label class="jdr-field"><span>TRANSIT PLANET</span><select data-jdr-transit-planet><option>Saturn</option><option>Jupiter</option><option>Mars</option><option>Sun</option><option>Venus</option><option>Mercury</option><option>Moon</option><option>Rahu</option><option>Ketu</option></select></label>' +
+            '' +
             '<label class="jdr-field"><span>BIRTH POINT</span><select data-jdr-birth-point><option value="same-planet">Its own birth degree</option><option value="other-planet">Another planet’s birth degree</option><option value="ascendant">Ascendant degree</option><option value="custom">Custom zodiac degree</option></select></label>' +
             '<label class="jdr-field"><span>RASHI</span><select data-jdr-rashi-mode><option value="same">Same as birth rashi</option><option value="any">Any rashi</option><option value="select">Select rashi</option></select></label>' +
             '<label class="jdr-field jdr-reference-field" data-jdr-reference-wrap hidden><span>REFERENCE PLANET</span><select data-jdr-reference-planet><option>Sun</option><option>Moon</option><option>Mars</option><option>Mercury</option><option>Jupiter</option><option>Venus</option><option>Saturn</option><option>Rahu</option><option>Ketu</option></select></label>' +
             '<label class="jdr-field jdr-sign-field" data-jdr-sign-wrap hidden><span>TARGET RASHI</span><select data-jdr-sign><option value="0">Mesha</option><option value="1">Vrishabha</option><option value="2">Mithuna</option><option value="3">Karka</option><option value="4">Simha</option><option value="5">Kanya</option><option value="6">Tula</option><option value="7">Vrischika</option><option value="8">Dhanu</option><option value="9">Makara</option><option value="10">Kumbha</option><option value="11">Meena</option></select></label>' +
           '</div>' +
+          '<section class="jdr-planet-section" aria-label="Transit planet searches">' +
+            '<div class="jdr-planet-heading"><div><h3>PLANET SEARCHES</h3><p>Add one or more planets. Each planet has its own degree-orb period and results.</p></div><button type="button" class="jdr-add-planet" data-jdr-action="add-planet">＋ Add planet</button></div>' +
+            '<div class="jdr-planet-list" data-jdr-planet-list>' +
+              '<div class="jdr-planet-row" data-jdr-planet-row>' +
+                '<div class="jdr-planet-row-title"><strong>Planet 1</strong><button type="button" class="jdr-remove-planet" data-jdr-action="remove-planet" disabled aria-label="Remove planet">×</button></div>' +
+                '<div class="jdr-planet-row-fields"><label class="jdr-field"><span>TRANSIT PLANET</span><select data-jdr-transit-planet><option>Saturn</option><option>Jupiter</option><option>Mars</option><option>Sun</option><option>Venus</option><option>Mercury</option><option>Moon</option><option>Rahu</option><option>Ketu</option></select></label><label class="jdr-field"><span>DEGREE ORB (±)</span><div class="jdr-orb-input"><input type="number" min="0" max="5" step="0.1" value="1" data-jdr-orb><span>°</span></div></label></div>' +
+                '<p class="jdr-planet-help">Period = entry into and exit from the selected orb. Exact return is the instant of exact longitude.</p>' +
+              '</div>' +
+            '</div>' +
+          '</section>' +
           '<div class="jdr-custom-degree" data-jdr-custom-wrap hidden>' +
             '<div class="jdr-custom-degree-title">CUSTOM TARGET LONGITUDE</div>' +
             '<div class="jdr-degree-inputs"><label><span>RASHI</span><select data-jdr-custom-sign><option>Mesha</option><option>Vrishabha</option><option>Mithuna</option><option>Karka</option><option>Simha</option><option>Kanya</option><option>Tula</option><option>Vrischika</option><option>Dhanu</option><option>Makara</option><option>Kumbha</option><option>Meena</option></select></label><label><span>DEGREE</span><input type="number" min="0" max="29" value="7" data-jdr-degree></label><label><span>MINUTE</span><input type="number" min="0" max="59" value="19" data-jdr-minute></label><label><span>SECOND</span><input type="number" min="0" max="59" value="15" data-jdr-second></label></div>' +
@@ -124,10 +134,10 @@
           '<div class="jdr-notice" data-jdr-notice role="status" aria-live="polite">UI setup complete. Exact crossing calculations will be connected in the next phase.</div>' +
         '</section>' +
         '<section class="jdr-results-card" aria-label="Degree return results">' +
-          '<div class="jdr-results-heading"><div><h3>Exact degree crossings</h3><p data-jdr-results-subtitle>Results will appear here after the calculation engine is connected.</p></div><span class="jdr-result-count" data-jdr-count>— crossings</span></div>' +
-          '<div class="jdr-summary" data-jdr-summary>Choose a transit planet, birth point and search period to configure a Degree Return search.</div>' +
-          '<div class="jdr-table-wrap"><table><thead><tr><th>#</th><th>DATE</th><th>TIME</th><th>RASHI</th><th>LONGITUDE</th><th>MOTION</th></tr></thead><tbody><tr><td colspan="6" class="jdr-empty-cell"><span class="jdr-empty-icon">◎</span><strong>No results yet</strong><span>Transit crossing dates will be listed here. No sample results are being shown.</span></td></tr></tbody></table></div>' +
-          '<p class="jdr-result-footnote">Each crossing will be resolved to the exact transit timestamp. Direct, retrograde and stationary motion will be classified separately.</p>' +
+          '<div class="jdr-results-heading"><div><h3>Planet-wise results</h3><p data-jdr-results-subtitle>Each selected planet will have a separate result table below.</p></div><span class="jdr-result-count" data-jdr-count>1 planet</span></div>' +
+          '<div class="jdr-summary" data-jdr-summary>Configure one or more planets and a search period. Results will be grouped separately for each planet.</div>' +
+          '<div class="jdr-result-groups" data-jdr-result-groups></div>' +
+          '<p class="jdr-result-footnote">From = entry into the selected degree orb · Exact Return = exact longitude crossing · To = exit from the orb. Direct, retrograde and stationary motion will be classified separately.</p>' +
         '</section>' +
       '</main>' +
       '<footer class="jdr-footer"><span data-jdr-footer-status>Degree Return · UI phase</span><span>Press D to toggle · Esc to close</span></footer>';
@@ -146,9 +156,10 @@
     var dragHandle = windowEl.querySelector("[data-jdr-drag-handle]");
     dragHandle.addEventListener("pointerdown", startDragging);
     installDragging();
-    windowEl.querySelector("[data-jdr-transit-planet]").addEventListener("change", updateSummary);
     windowEl.querySelector("[data-jdr-reference-planet]").addEventListener("change", updateSummary);
     windowEl.querySelector("[data-jdr-custom-sign]").addEventListener("change", updateSummary);
+    windowEl.querySelector("[data-jdr-planet-list]").addEventListener("change", updatePlanetSummary);
+    windowEl.querySelector("[data-jdr-planet-list]").addEventListener("click", handlePlanetAction);
     windowEl.querySelectorAll("[data-jdr-degree],[data-jdr-minute],[data-jdr-second]").forEach(function (input) {
       input.addEventListener("change", updateSummary);
     });
@@ -168,20 +179,84 @@
 
   function updateSummary() {
     if (!windowEl) return;
-    var planet = windowEl.querySelector("[data-jdr-transit-planet]").value;
     var pointSelect = windowEl.querySelector("[data-jdr-birth-point]");
     var point = pointSelect.options[pointSelect.selectedIndex].text;
     var summary = windowEl.querySelector("[data-jdr-summary]");
-    summary.textContent = planet + " reaching " + point.toLowerCase() +
-      ". The selected natal longitude and all exact crossing timestamps will be resolved when the calculation engine is connected.";
+    var count = windowEl.querySelectorAll("[data-jdr-planet-row]").length;
+    summary.textContent = count + " planet search" + (count === 1 ? "" : "es") + " configured for " + point.toLowerCase() +
+      ". Each planet has an independent orb window and result group.";
   }
 
   function showUiOnlyNotice() {
     if (!windowEl) return;
     updateSummary();
+    renderUiOnlyResultGroups();
     var notice = windowEl.querySelector("[data-jdr-notice]");
     notice.textContent = "Search parameters captured. Calculation is not active yet; no transit dates have been generated.";
     notice.classList.add("is-info");
+  }
+
+  function handlePlanetAction(event) {
+    var button = event.target.closest("[data-jdr-action]");
+    if (!button) return;
+    if (button.dataset.jdrAction === "add-planet") {
+      var list = windowEl.querySelector("[data-jdr-planet-list]");
+      var rows = list.querySelectorAll("[data-jdr-planet-row]");
+      if (rows.length >= 9) {
+        windowEl.querySelector("[data-jdr-notice]").textContent = "All nine planetary search slots are already in use.";
+        return;
+      }
+      var row = document.createElement("div");
+      row.className = "jdr-planet-row";
+      row.setAttribute("data-jdr-planet-row", "");
+      row.innerHTML =
+        '<div class="jdr-planet-row-title"><strong>Planet ' + (rows.length + 1) + '</strong><button type="button" class="jdr-remove-planet" data-jdr-action="remove-planet" aria-label="Remove planet">×</button></div>' +
+        '<div class="jdr-planet-row-fields"><label class="jdr-field"><span>TRANSIT PLANET</span><select data-jdr-transit-planet><option>Saturn</option><option>Jupiter</option><option>Mars</option><option>Sun</option><option>Venus</option><option>Mercury</option><option>Moon</option><option>Rahu</option><option>Ketu</option></select></label><label class="jdr-field"><span>DEGREE ORB (±)</span><div class="jdr-orb-input"><input type="number" min="0" max="5" step="0.1" value="1" data-jdr-orb><span>°</span></div></label></div>' +
+        '<p class="jdr-planet-help">Period = entry into and exit from the selected orb. Exact return is the instant of exact longitude.</p>';
+      list.appendChild(row);
+      refreshPlanetRows();
+      updateSummary();
+    } else if (button.dataset.jdrAction === "remove-planet") {
+      var target = button.closest("[data-jdr-planet-row]");
+      if (target && windowEl.querySelectorAll("[data-jdr-planet-row]").length > 1) {
+        target.remove();
+        refreshPlanetRows();
+        updateSummary();
+      }
+    }
+  }
+
+  function refreshPlanetRows() {
+    if (!windowEl) return;
+    var rows = Array.from(windowEl.querySelectorAll("[data-jdr-planet-row]"));
+    rows.forEach(function (row, index) {
+      row.querySelector(".jdr-planet-row-title strong").textContent = "Planet " + (index + 1);
+      row.querySelector("[data-jdr-action=remove-planet]").disabled = rows.length === 1;
+    });
+    var count = windowEl.querySelector("[data-jdr-count]");
+    if (count) count.textContent = rows.length + " planet" + (rows.length === 1 ? "" : "s");
+  }
+
+  function updatePlanetSummary() {
+    updateSummary();
+    refreshPlanetRows();
+  }
+
+  function renderUiOnlyResultGroups() {
+    var host = windowEl.querySelector("[data-jdr-result-groups]");
+    host.replaceChildren();
+    var rows = Array.from(windowEl.querySelectorAll("[data-jdr-planet-row]"));
+    rows.forEach(function (row) {
+      var planet = row.querySelector("[data-jdr-transit-planet]").value;
+      var orb = row.querySelector("[data-jdr-orb]").value;
+      var group = document.createElement("section");
+      group.className = "jdr-planet-result";
+      group.innerHTML =
+        '<div class="jdr-planet-result-heading"><strong>' + planet + '</strong><span>Orb ±' + orb + '°</span><span class="jdr-result-count">— crossings</span></div>' +
+        '<div class="jdr-table-wrap"><table><thead><tr><th>#</th><th>FROM · ENTRY</th><th>EXACT RETURN</th><th>TO · EXIT</th><th>DURATION</th><th>MOTION</th></tr></thead><tbody><tr><td colspan="6" class="jdr-empty-cell"><span class="jdr-empty-icon">◎</span><strong>No results yet</strong><span>Calculated entry, exact-return and exit timestamps will appear here. Search execution is not connected in this UI phase.</span></td></tr></tbody></table></div>';
+      host.appendChild(group);
+    });
+    refreshPlanetRows();
   }
 
   function syncChartSelector() {

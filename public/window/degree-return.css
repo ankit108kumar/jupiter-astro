@@ -78,3 +78,27 @@
  #ja-degree-return-window .jdr-card-heading{flex-direction:column}
  #ja-degree-return-window .jdr-titlebar-tools{display:none}
 }
+
+/* Multi-planet search rows and interval results */
+#ja-degree-return-window .jdr-planet-section{margin-top:14px;padding:13px;border:1px solid var(--jdr-line);border-radius:10px;background:var(--jdr-panel-alt)}
+#ja-degree-return-window .jdr-planet-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
+#ja-degree-return-window .jdr-planet-heading h3{margin:0;font-size:11px;font-weight:800;letter-spacing:.08em}
+#ja-degree-return-window .jdr-planet-heading p{margin:3px 0 0;color:var(--jdr-muted);font-size:10.5px}
+#ja-degree-return-window .jdr-add-planet{height:32px;padding:0 12px;border:1px solid var(--jdr-line-strong);border-radius:999px;background:#fff;color:var(--jdr-ink);font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+#ja-degree-return-window .jdr-planet-list{display:grid;gap:9px}
+#ja-degree-return-window .jdr-planet-row{padding:11px;border:1px solid var(--jdr-line);border-radius:9px;background:var(--jdr-panel)}
+#ja-degree-return-window .jdr-planet-row-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:11px}
+#ja-degree-return-window .jdr-remove-planet{width:24px;height:24px;border:1px solid var(--jdr-line);border-radius:50%;background:#fff;color:#64748b;font-size:17px;line-height:1;cursor:pointer}
+#ja-degree-return-window .jdr-remove-planet:disabled{opacity:.35;cursor:not-allowed}
+#ja-degree-return-window .jdr-planet-row-fields{display:grid;grid-template-columns:minmax(180px,1fr) minmax(130px,.6fr);gap:10px}
+#ja-degree-return-window .jdr-orb-input{display:flex;align-items:center;gap:6px}
+#ja-degree-return-window .jdr-orb-input input{width:100%}
+#ja-degree-return-window .jdr-orb-input span{color:var(--jdr-muted);font-size:12px}
+#ja-degree-return-window .jdr-planet-help{margin:7px 0 0;color:var(--jdr-muted);font-size:10px}
+#ja-degree-return-window .jdr-result-groups{display:grid;gap:12px}
+#ja-degree-return-window .jdr-planet-result{padding:12px;border:1px solid var(--jdr-line);border-radius:10px;background:#fff}
+#ja-degree-return-window .jdr-planet-result-heading{display:flex;align-items:center;gap:9px;margin-bottom:8px;font-size:12px}
+#ja-degree-return-window .jdr-planet-result-heading>span:nth-child(2){padding:3px 7px;border-radius:99px;background:#fff7ed;color:#9a5a19;font-size:10px}
+#ja-degree-return-window .jdr-planet-result-heading .jdr-result-count{margin-left:auto;background:#fff;color:var(--jdr-muted)}
+#ja-degree-return-window .jdr-planet-result th{font-size:9px}
+@media(max-width:560px){#ja-degree-return-window .jdr-planet-row-fields{grid-template-columns:1fr}#ja-degree-return-window .jdr-planet-heading{align-items:flex-start;flex-direction:column}}
