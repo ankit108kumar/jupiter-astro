@@ -371,22 +371,54 @@
     document.body.innerHTML = '<main style="min-height:100vh;display:grid;place-items:center;padding:24px;font-family:DM Sans,sans-serif;background:#f7f6fa;color:#302d3b"><section style="max-width:460px;text-align:center;background:white;border:1px solid #ebe8ef;border-radius:18px;padding:34px;box-shadow:0 12px 38px #302d3b12"><div style="font-size:30px;color:#b7792b">✦</div><h1 style="font:800 23px Manrope,sans-serif">Knowledge Studio</h1><p style="color:#858294;line-height:1.6">' + escapeHTML(messageText) + '</p><a style="display:inline-block;margin-top:10px;color:#986a2c" href="/8a9K79m85R0t2B7x6C7p48n8V16d0J85.html">Return to Jupiter Astro</a></section></main>';
   }
   let authStarted = false;
+  let authResolved = false;
+  let lastHandledUid = null;
+  async function handleAuthUser(user) {
+    if (authResolved && (user && user.uid) === lastHandledUid) return;
+    authResolved = true;
+    lastHandledUid = user ? user.uid : null;
+    state.user = user || null;
+    if (!user) { deny("Please sign in to your Jupiter Astro account to continue."); return; }
+    const email = String(user.email || "").trim().toLowerCase();
+    if (!ADMINS.has(email)) { deny("This account does not have Knowledge Studio administrator access."); return; }
+    $("userEmail").textContent = email;
+    $("userAvatar").textContent = email.charAt(0).toUpperCase();
+    try {
+      await user.getIdToken();
+      await loadLibrary();
+    } catch (error) {
+      message(error.message || "Unable to initialize Knowledge Studio.", "error");
+      els.nav.innerHTML = '<div class="ks-loading">Unable to initialize: ' + escapeHTML(error.message || "Authentication failed") + '</div>';
+      toast(error.message || "Authentication initialization failed.");
+    }
+  }
   function initAuth() {
     if (authStarted) return;
-    authStarted = true;
     const authApi = window.__knowledgeAuth;
-    if (!authApi) return;
-    authApi.onAuthStateChanged(authApi.auth, async user => {
-      state.user = user || null;
-      if (!user) { deny("Please sign in to your Jupiter Astro account to continue."); return; }
-      const email = String(user.email || "").trim().toLowerCase();
-      if (!ADMINS.has(email)) { deny("This account does not have Knowledge Studio administrator access."); return; }
-      $("userEmail").textContent = email;
-      $("userAvatar").textContent = email.charAt(0).toUpperCase();
-      try { await user.getIdToken(); await loadLibrary(); }
-      catch (error) { deny(error.message); }
+    if (!authApi || !authApi.auth) return;
+    authStarted = true;
+    authApi.onAuthStateChanged(authApi.auth, user => {
+      handleAuthUser(user).catch(error => {
+        message(error.message || "Authentication state error.", "error");
+        els.nav.innerHTML = '<div class="ks-loading">Authentication error: ' + escapeHTML(error.message || "Unknown error") + '</div>';
+      });
+    }, error => {
+      const detail = error && error.message ? error.message : "Firebase could not restore the sign-in session.";
+      deny(detail);
     });
+    // Explicitly wait for Firebase's initial persisted-session restoration.
+    // This avoids leaving the UI at "Verifying admin…" if the first auth-state
+    // callback is delayed while the browser restores its session.
+    if (typeof authApi.auth.authStateReady === "function") {
+      authApi.auth.authStateReady().then(() => {
+        if (!authResolved) return handleAuthUser(authApi.auth.currentUser);
+      }).catch(error => {
+        const detail = error && error.message ? error.message : "Unable to restore Firebase sign-in.";
+        message(detail, "error");
+        els.nav.innerHTML = '<div class="ks-loading">Authentication error: ' + escapeHTML(detail) + '</div>';
+      });
+    }
   }
   window.addEventListener("knowledge-auth-ready", initAuth);
-  if (window.__knowledgeAuth) initAuth();
+  initAuth();
 })();
