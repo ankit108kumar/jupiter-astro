@@ -144,7 +144,7 @@
       els.lastSaved.textContent = "Latest version loaded from GitHub";
       els.state.textContent = "Saved version";
       els.state.style.color = "#8f8a97";
-      els.reload.disabled = false; els.formatBtn.disabled = dataset.format !== "json"; els.historyBtn.disabled = false;
+      els.reload.disabled = false; els.formatBtn.disabled = dataset.format !== "json"; els.historyBtn.disabled = false; els.previewTab.disabled = dataset.format !== "md";
       message("Loaded successfully. Edits are not live until saved and deployed.", "ok");
       updateCounts();
       setMode("edit");
@@ -257,7 +257,10 @@
   function deny(messageText) {
     document.body.innerHTML = '<main style="min-height:100vh;display:grid;place-items:center;padding:24px;font-family:DM Sans,sans-serif;background:#f7f6fa;color:#302d3b"><section style="max-width:460px;text-align:center;background:white;border:1px solid #ebe8ef;border-radius:18px;padding:34px;box-shadow:0 12px 38px #302d3b12"><div style="font-size:30px;color:#b7792b">✦</div><h1 style="font:800 23px Manrope,sans-serif">Knowledge Studio</h1><p style="color:#858294;line-height:1.6">' + escapeHTML(messageText) + '</p><a style="display:inline-block;margin-top:10px;color:#986a2c" href="/8a9K79m85R0t2B7x6C7p48n8V16d0J85.html">Return to Jupiter Astro</a></section></main>';
   }
+  let authStarted = false;
   function initAuth() {
+    if (authStarted) return;
+    authStarted = true;
     const authApi = window.__knowledgeAuth;
     if (!authApi) return;
     authApi.onAuthStateChanged(authApi.auth, async user => {
