@@ -96,3 +96,66 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;background:rgba(255,246,
  .ks-main{padding-top:20px}
  .ks-workspace{border-radius:16px}
 }
+
+
+/* Typography refinement: friendlier Nunito UI and more readable compact text */
+:root{
+ --ks-ui-font:"Nunito",ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+body,.ks-search input,.ks-dataset,.ks-mode,.ks-btn,.ks-record-toolbar select,
+.ks-record-field input:not([type=checkbox]),.ks-record-field textarea{
+ font-family:var(--ks-ui-font);
+}
+body{font-size:15px;line-height:1.55}
+.ks-brand strong{font:800 17px/1.15 var(--ks-ui-font);letter-spacing:-.45px}
+.ks-brand small{font:600 13px/1.3 var(--ks-ui-font)}
+.ks-sidebar-label,.ks-eyebrow{font-size:11px;letter-spacing:1.55px}
+.ks-search{min-height:43px}
+.ks-search input{font-size:14px}
+.ks-category{font-size:11px;letter-spacing:1.05px}
+.ks-dataset{font:600 13px/1.35 var(--ks-ui-font);padding:10px 9px}
+.ks-dataset .filetype{font-size:10px}
+.ks-user strong{font-size:12px}
+.ks-user small{font-size:11px}
+.ks-back-link{font-size:13px}
+.ks-topbar h1{font-family:var(--ks-ui-font);font-weight:900;letter-spacing:-1.15px}
+.ks-topbar p{font-size:14px;line-height:1.55}
+.ks-branch{font-size:11px}
+.ks-fileidentity h2{font:800 17px/1.25 var(--ks-ui-font)}
+.ks-file-path{font-size:11px}
+.ks-tag{font-size:10px}
+.ks-state{font-size:12px}
+.ks-description{font-size:13px;line-height:1.55}
+.ks-mode{font:700 13px/1.25 var(--ks-ui-font);padding:10px 13px}
+.ks-btn{font:750 12px/1.3 var(--ks-ui-font);padding:9px 12px}
+.ks-btn-primary{padding:10px 16px}
+.ks-editor-head strong{font-size:13px}
+.ks-editor-head span{font-size:12px}
+.ks-line-count{font-size:11px}
+.ks-editor-area textarea{font:13px/1.75 "IBM Plex Mono",ui-monospace,monospace}
+.ks-markdown-preview{font-size:14px;line-height:1.8}
+.ks-markdown-preview table{font-size:13px}
+.ks-validation,.ks-bottom-right{font-size:12px}
+.ks-footer{font-size:11px}
+.ks-loading{font-size:13px;line-height:1.5}
+.ks-toast{font:650 13px/1.5 var(--ks-ui-font)}
+.ks-modal h2{font:800 22px var(--ks-ui-font)}
+.ks-modal header p{font-size:13px}
+.ks-history-detail strong{font-size:13px}
+.ks-history-detail small{font-size:11px}
+.ks-restore-btn{font:700 12px var(--ks-ui-font)}
+.ks-modal-foot{font-size:12px}
+.ks-record-toolbar label{font-size:12px}
+.ks-record-toolbar select{font-size:13px}
+.ks-record-form-head strong{font:800 14px var(--ks-ui-font)}
+.ks-record-form-head span{font-size:12px}
+.ks-record-field>span:first-child{font-size:12px}
+.ks-record-field input:not([type=checkbox]),.ks-record-field textarea{font-size:13px}
+.ks-record-field textarea{font-family:"IBM Plex Mono",monospace;font-size:12px}
+.ks-record-bool{font-size:13px}
+.ks-record-empty{font-size:13px}
+@media(max-width:680px){
+ .ks-dataset{font-size:12px}
+ .ks-topbar p{font-size:13px}
+ .ks-btn{font-size:11px}
+}
