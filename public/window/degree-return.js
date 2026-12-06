@@ -208,6 +208,15 @@
         windowEl.querySelector("[data-jdr-notice]").textContent = "All nine planetary search slots are already in use.";
         return;
       }
+      var selectedPlanets = rows.map(function (existingRow) {
+        return existingRow.querySelector("[data-jdr-transit-planet]").value;
+      });
+      var availablePlanet = ["Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury", "Moon", "Rahu", "Ketu"]
+        .find(function (planet) { return selectedPlanets.indexOf(planet) === -1; });
+      if (!availablePlanet) {
+        windowEl.querySelector("[data-jdr-notice]").textContent = "Each transit planet can be added only once. Remove a planet to add it again.";
+        return;
+      }
       var row = document.createElement("div");
       row.className = "jdr-planet-row";
       row.setAttribute("data-jdr-planet-row", "");
@@ -215,6 +224,7 @@
         '<div class="jdr-planet-row-title"><strong>Planet ' + (rows.length + 1) + '</strong><button type="button" class="jdr-remove-planet" data-jdr-action="remove-planet" aria-label="Remove planet">×</button></div>' +
         '<div class="jdr-planet-row-fields"><label class="jdr-field"><span>TRANSIT PLANET</span><select data-jdr-transit-planet><option>Saturn</option><option>Jupiter</option><option>Mars</option><option>Sun</option><option>Venus</option><option>Mercury</option><option>Moon</option><option>Rahu</option><option>Ketu</option></select></label><label class="jdr-field"><span>DEGREE ORB (±)</span><div class="jdr-orb-input"><input type="number" min="0" max="5" step="0.1" value="1" data-jdr-orb><span>°</span></div></label></div>' +
         '<p class="jdr-planet-help">Period = entry into and exit from the selected orb. Exact return is the instant of exact longitude.</p>';
+      row.querySelector("[data-jdr-transit-planet]").value = availablePlanet;
       list.appendChild(row);
       refreshPlanetRows();
       updateSummary();
@@ -231,10 +241,26 @@
   function refreshPlanetRows() {
     if (!windowEl) return;
     var rows = Array.from(windowEl.querySelectorAll("[data-jdr-planet-row]"));
+    var selects = rows.map(function (row) {
+      return row.querySelector("[data-jdr-transit-planet]");
+    });
+    var selectedValues = selects.map(function (select) { return select.value; });
     rows.forEach(function (row, index) {
       row.querySelector(".jdr-planet-row-title strong").textContent = "Planet " + (index + 1);
       row.querySelector("[data-jdr-action=remove-planet]").disabled = rows.length === 1;
+      var select = selects[index];
+      Array.from(select.options).forEach(function (option) {
+        var usedByAnotherRow = selectedValues.some(function (value, otherIndex) {
+          return otherIndex !== index && value === option.value;
+        });
+        option.disabled = usedByAnotherRow;
+      });
     });
+    var addButton = windowEl.querySelector("[data-jdr-action=add-planet]");
+    if (addButton) {
+      addButton.disabled = rows.length >= 9;
+      addButton.title = rows.length >= 9 ? "All nine planets are already selected" : "Add another unique planet";
+    }
     var count = windowEl.querySelector("[data-jdr-count]");
     if (count) count.textContent = rows.length + " planet" + (rows.length === 1 ? "" : "s");
   }
