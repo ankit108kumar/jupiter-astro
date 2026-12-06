@@ -101,7 +101,7 @@
     activeSection=id;if(!win)return;
     win.querySelectorAll("[data-bca-section]").forEach(function(b){b.classList.toggle("active",b.dataset.bcaSection===id);});
     var s=sections.find(function(x){return x[0]===id;})||sections[0];
-    $("[data-bca-content]",win).innerHTML='<div class="jtt-bca-section-heading"><span>ANALYSIS MODULE</span><h2>'+s[1]+'</h2><p>'+s[2]+'</p></div><div class="jtt-bca-module-space"><span>✦</span><strong>'+s[1]+'</strong><p>Chart-specific analysis will be displayed here using the selected Kundali and divisional chart.</p></div>';
+    $("[data-bca-content]",win).innerHTML='<div class="jtt-bca-module-space"><span>✦</span><strong>'+s[1]+'</strong><p>Chart-specific analysis will be displayed here using the selected Kundali and divisional chart.</p></div>';
   }
   function open(){if(!authUser()){var t=document.createElement("div");t.className="jtt-bca-auth-toast";t.textContent="Please sign in to open Birth Chart Analysis.";document.body.appendChild(t);setTimeout(function(){t.remove();},3000);return;}ensure();win.hidden=false;sync();document.body.classList.add("jtt-bca-open");}
   function close(){if(!win)return;win.hidden=true;document.body.classList.remove("jtt-bca-open");}

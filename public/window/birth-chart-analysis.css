@@ -42,3 +42,66 @@
 #jaBirthChartAnalysisWindow.jtt-bca-maximized{inset:10px;left:10px;top:10px;width:auto;height:auto;max-width:none;max-height:none;min-width:0;min-height:0;transform:none;resize:none;border-radius:12px}
 .jtt-bca-auth-toast{position:fixed;z-index:2147483005;left:50%;bottom:22px;transform:translateX(-50%);padding:11px 16px;border-radius:9px;background:#1f2937;color:#fff;font:600 13px Inter,sans-serif}
 @media(max-width:760px){#jaBirthChartAnalysisWindow.jtt-bca-window{width:calc(100vw - 12px);height:calc(100vh - 12px);min-width:0;min-height:0}#jaBirthChartAnalysisWindow .jtt-titlebar{height:auto;min-height:48px;flex-wrap:wrap;padding:7px 10px}#jaBirthChartAnalysisWindow .jtt-window-title{display:none}#jaBirthChartAnalysisWindow .jtt-titlebar-tools{width:100%;margin:0;justify-content:flex-end}#jaBirthChartAnalysisWindow .jtt-bca-picker select{max-width:145px}#jaBirthChartAnalysisWindow .jtt-bca-body{grid-template-columns:minmax(0,36%) minmax(0,1fr)}#jaBirthChartAnalysisWindow .jtt-bca-chart{padding:8px}#jaBirthChartAnalysisWindow .jtt-bca-tabs{flex-wrap:nowrap;overflow-x:auto}#jaBirthChartAnalysisWindow .jtt-bca-tabs button{white-space:nowrap}#jaBirthChartAnalysisWindow .jtt-bca-content{padding:12px}}
+
+
+/* BCP section selector: compact Lal Kitab Varshphal planet-pill treatment. */
+#jaBirthChartAnalysisWindow .jtt-bca-tabs{
+  display:flex;
+  align-items:center;
+  flex-wrap:nowrap;
+  gap:6px;
+  padding:10px 12px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:thin;
+  background:var(--jtt-panel);
+}
+#jaBirthChartAnalysisWindow .jtt-bca-tabs button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 auto;
+  min-height:32px;
+  padding:6px 11px;
+  border:1px solid #dce3ec;
+  border-radius:999px;
+  background:rgba(255,255,255,.82);
+  color:#64748b;
+  font:600 11px/1.2 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background-color .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+#jaBirthChartAnalysisWindow .jtt-bca-tabs button:hover{
+  background:#f8fafc;
+  border-color:#cbd5e1;
+  color:#334155;
+}
+#jaBirthChartAnalysisWindow .jtt-bca-tabs button span{
+  margin-right:6px;
+  color:var(--jtt-accent);
+  font:700 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+#jaBirthChartAnalysisWindow .jtt-bca-tabs button.active{
+  background:#fff7ed;
+  border-color:#f1d1a6;
+  color:#9a5a19;
+  box-shadow:inset 0 0 0 1px rgba(217,119,6,.06);
+}
+#jaBirthChartAnalysisWindow .jtt-bca-tabs button.active span{
+  color:#c46a22;
+}
+#jaBirthChartAnalysisWindow .jtt-bca-content{
+  padding:16px 18px;
+}
+@media(max-width:760px){
+  #jaBirthChartAnalysisWindow .jtt-bca-tabs{
+    flex-wrap:nowrap;
+    padding:8px 10px;
+  }
+  #jaBirthChartAnalysisWindow .jtt-bca-tabs button{
+    min-height:31px;
+    padding:6px 10px;
+  }
+  #jaBirthChartAnalysisWindow .jtt-bca-content{padding:12px}
+}
