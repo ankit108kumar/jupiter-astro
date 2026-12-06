@@ -11,8 +11,8 @@
   var previousBounds = null;
   var dragState = null;
   var authPrompt = null;
-  var defaultPeriodChartId = null;
-  var defaultPeriodValues = null;
+  var chartConfigs = Object.create(null);
+  var activeConfigChartId = null;
 
   function currentUser() {
     return window.jaAuthUser ||
@@ -149,9 +149,11 @@
     windowEl.querySelector("[data-jdr-birth-point]").addEventListener("change", updateConditionalFields);
     windowEl.querySelector("[data-jdr-rashi-mode]").addEventListener("change", updateConditionalFields);
     windowEl.querySelector("[data-jdr-chart]").addEventListener("change", function () {
+      var nextId = this.value;
+      saveActiveChartConfig();
       var registry = window.JupiterTransitTimelineCharts;
-      if (registry && typeof registry.setActive === "function" && this.value) {
-        registry.setActive(this.value, true);
+      if (registry && typeof registry.setActive === "function" && nextId) {
+        registry.setActive(nextId, true);
       }
       syncChartSelector();
     });
@@ -303,23 +305,78 @@
     return { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate(), hour: date.getHours(), minute: date.getMinutes() };
   }
 
-  function syncDefaultPeriod(chart) {
-    if (!windowEl || !chart || !chart.snapshot || !chart.snapshot.birthDateTime) return;
-    var birth = chart.snapshot.birthDateTime;
-    if (!birth.year || !birth.month || !birth.day) return;
-    var from = windowEl.querySelector("[data-jdr-from]");
-    var to = windowEl.querySelector("[data-jdr-to]");
-    var nextFrom = formatLocalDateTime(birth);
-    var nextTo = formatLocalDateTime(addNinetyYears(birth));
-    var untouchedAutoRange = defaultPeriodValues &&
-      from.value === defaultPeriodValues.from && to.value === defaultPeriodValues.to;
-    var firstSeed = !from.value && !to.value;
-    if (firstSeed || (untouchedAutoRange && defaultPeriodChartId !== chart.id)) {
-      from.value = nextFrom;
-      to.value = nextTo;
-      defaultPeriodChartId = chart.id;
-      defaultPeriodValues = { from: nextFrom, to: nextTo };
+  function readChartConfig() {
+    if (!windowEl) return null;
+    return {
+      birthPoint: windowEl.querySelector("[data-jdr-birth-point]").value,
+      rashiMode: windowEl.querySelector("[data-jdr-rashi-mode]").value,
+      referencePlanet: windowEl.querySelector("[data-jdr-reference-planet]").value,
+      sign: windowEl.querySelector("[data-jdr-sign]").value,
+      customSign: windowEl.querySelector("[data-jdr-custom-sign]").selectedIndex,
+      degree: windowEl.querySelector("[data-jdr-degree]").value,
+      minute: windowEl.querySelector("[data-jdr-minute]").value,
+      second: windowEl.querySelector("[data-jdr-second]").value,
+      from: windowEl.querySelector("[data-jdr-from]").value,
+      to: windowEl.querySelector("[data-jdr-to]").value,
+      planets: Array.from(windowEl.querySelectorAll("[data-jdr-planet-row]")).map(function (row) {
+        return { planet: row.querySelector("[data-jdr-transit-planet]").value, orb: row.querySelector("[data-jdr-orb]").value };
+      })
+    };
+  }
+
+  function saveActiveChartConfig() {
+    if (!windowEl || !activeConfigChartId) return;
+    chartConfigs[activeConfigChartId] = readChartConfig();
+  }
+
+  function restoreChartConfig(chart) {
+    if (!windowEl || !chart) return;
+    var config = chartConfigs[chart.id];
+    if (!config) {
+      var birth = chart.snapshot && chart.snapshot.birthDateTime;
+      var from = windowEl.querySelector("[data-jdr-from]");
+      var to = windowEl.querySelector("[data-jdr-to]");
+      if (birth && birth.year && birth.month && birth.day) {
+        from.value = formatLocalDateTime(birth);
+        to.value = formatLocalDateTime(addNinetyYears(birth));
+      } else {
+        from.value = "";
+        to.value = "";
+      }
+      activeConfigChartId = chart.id;
+      updateConditionalFields();
+      refreshPlanetRows();
+      updateSummary();
+      return;
     }
+    windowEl.querySelector("[data-jdr-birth-point]").value = config.birthPoint || "same-planet";
+    windowEl.querySelector("[data-jdr-rashi-mode]").value = config.rashiMode || "same";
+    windowEl.querySelector("[data-jdr-reference-planet]").value = config.referencePlanet || "Sun";
+    windowEl.querySelector("[data-jdr-sign]").value = config.sign || "0";
+    windowEl.querySelector("[data-jdr-custom-sign]").selectedIndex = config.customSign || 0;
+    windowEl.querySelector("[data-jdr-degree]").value = config.degree == null ? "7" : config.degree;
+    windowEl.querySelector("[data-jdr-minute]").value = config.minute == null ? "19" : config.minute;
+    windowEl.querySelector("[data-jdr-second]").value = config.second == null ? "15" : config.second;
+    windowEl.querySelector("[data-jdr-from]").value = config.from || "";
+    windowEl.querySelector("[data-jdr-to]").value = config.to || "";
+    var list = windowEl.querySelector("[data-jdr-planet-list]");
+    list.replaceChildren();
+    (config.planets && config.planets.length ? config.planets : [{ planet: "Saturn", orb: "1" }]).slice(0, 9).forEach(function (item, index) {
+      var row = document.createElement("div");
+      row.className = "jdr-planet-row";
+      row.setAttribute("data-jdr-planet-row", "");
+      row.innerHTML =
+        '<div class="jdr-planet-row-title"><strong>Planet ' + (index + 1) + '</strong><button type="button" class="jdr-remove-planet" data-jdr-action="remove-planet" aria-label="Remove planet">×</button></div>' +
+        '<div class="jdr-planet-row-fields"><label class="jdr-field"><span>TRANSIT PLANET</span><select data-jdr-transit-planet><option>Saturn</option><option>Jupiter</option><option>Mars</option><option>Sun</option><option>Venus</option><option>Mercury</option><option>Moon</option><option>Rahu</option><option>Ketu</option></select></label><label class="jdr-field"><span>DEGREE ORB (±)</span><div class="jdr-orb-input"><input type="number" min="0" max="5" step="0.1" value="1" data-jdr-orb><span>°</span></div></label></div>' +
+        '<p class="jdr-planet-help">Period = entry into and exit from the selected orb. Exact return is the instant of exact longitude.</p>';
+      row.querySelector("[data-jdr-transit-planet]").value = item.planet || "Saturn";
+      row.querySelector("[data-jdr-orb]").value = item.orb == null ? "1" : item.orb;
+      list.appendChild(row);
+    });
+    activeConfigChartId = chart.id;
+    updateConditionalFields();
+    refreshPlanetRows();
+    updateSummary();
   }
 
   function syncChartSelector() {
@@ -347,7 +404,10 @@
     select.disabled = false;
     select.value = activeId || charts[0].id;
     var selectedChart = charts.find(function (chart) { return chart.id === select.value; });
-    syncDefaultPeriod(selectedChart);
+    if (selectedChart && selectedChart.id !== activeConfigChartId) {
+      saveActiveChartConfig();
+      restoreChartConfig(selectedChart);
+    }
     windowEl.querySelector("[data-jdr-context-status]").textContent = charts.length + " Research Kundali" + (charts.length === 1 ? "" : "s") + " available";
   }
 
