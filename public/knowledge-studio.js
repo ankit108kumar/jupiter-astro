@@ -106,16 +106,20 @@
     els.lineCount.textContent = text ? text.split("\n").length + " lines · " + new Blob([text]).size.toLocaleString() + " bytes" : "—";
   }
   function setMode(mode) {
+    const isMD = !!(state.selected && state.selected.format === "md");
+    if (mode === "source") mode = isMD ? "rich" : "records";
     state.mode = mode;
     document.querySelectorAll(".ks-mode").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
-    const preview = mode === "preview" && state.selected && state.selected.format === "md";
+    const rich = mode === "rich" && isMD;
     const records = mode === "records" && state.selected && state.selected.format === "json";
-    els.editor.hidden = !!preview || !!records;
-    els.preview.hidden = !preview;
+    els.editor.hidden = true;
+    els.preview.hidden = !rich;
     els.recordEditor.hidden = !records;
-    els.editorHeading.textContent = preview ? "Rendered Markdown" : records ? "Structured record editor" : state.selected && state.selected.format === "md" ? "Markdown source" : "JSON source";
-    els.editorHint.textContent = preview ? "Preview only · edits are made in Source" : records ? "Edit individual records without navigating the full JSON document" : "Direct file editing · original file schema and keys are preserved";
-    if (preview) els.preview.innerHTML = markdownToHTML(els.editor.value);
+    const toolbar = $("richToolbar");
+    if (toolbar) toolbar.hidden = !rich;
+    els.editorHeading.textContent = rich ? "Formatted document editor" : records ? "Structured table editor" : "Select a document";
+    els.editorHint.textContent = rich ? "Edit the document directly · select text and use formatting controls or keyboard shortcuts" : records ? "Edit structured records while preserving the original JSON schema" : "Choose a document from the library";
+    if (rich) els.preview.innerHTML = markdownToHTML(els.editor.value);
     if (records) renderRecordEditor();
   }
 
@@ -260,7 +264,7 @@
       els.reload.disabled = false; els.formatBtn.disabled = dataset.format !== "json"; els.historyBtn.disabled = false; els.previewTab.disabled = dataset.format !== "md"; els.recordsTab.disabled = dataset.format !== "json"; state.recordCollection = null; state.recordKey = null;
       message("Loaded successfully. Edits are not live until saved and deployed.", "ok");
       updateCounts();
-      setMode("edit");
+      setMode(dataset.format === "md" ? "rich" : "records");
       setDirty(false);
     } catch (error) {
       els.editor.value = "";
@@ -355,7 +359,7 @@
   els.editor.addEventListener("input", () => {
     state.dirty = els.editor.value !== state.original;
     setDirty(state.dirty); updateCounts();
-    if (state.mode === "preview" && state.selected && state.selected.format === "md") els.preview.innerHTML = markdownToHTML(els.editor.value);
+    if (state.mode === "rich" && state.selected && state.selected.format === "md") els.preview.innerHTML = markdownToHTML(els.editor.value);
     if (state.mode === "records") renderRecordEditor();
   });
   document.querySelectorAll(".ks-mode").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
