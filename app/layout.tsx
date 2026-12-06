@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import Navbar from "@/components/navBar";
 import Footer from "@/components/footer";
+import { Analytics } from "@vercel/analytics/next";
 
 // Configure your custom Nocturn font
 const nocturn = localFont({
@@ -51,6 +52,7 @@ export default function RootLayout({
           {children}
         </main>
         <Footer/>
+        <Analytics />
       </body>
     </html>
   );
