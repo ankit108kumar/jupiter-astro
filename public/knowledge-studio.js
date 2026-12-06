@@ -355,7 +355,8 @@
   els.editor.addEventListener("input", () => {
     state.dirty = els.editor.value !== state.original;
     setDirty(state.dirty); updateCounts();
-    if (state.mode === "preview" && state.selected && state.selected.format === "md") els.preview.innerHTML = markdownToHTML(els.editor.value);\n    if (state.mode === "records") renderRecordEditor();
+    if (state.mode === "preview" && state.selected && state.selected.format === "md") els.preview.innerHTML = markdownToHTML(els.editor.value);
+    if (state.mode === "records") renderRecordEditor();
   });
   document.querySelectorAll(".ks-mode").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
   els.save.addEventListener("click", save);
