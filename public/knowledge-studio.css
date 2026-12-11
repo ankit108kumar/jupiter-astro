@@ -221,5 +221,5 @@ body{font-size:15px;line-height:1.55}
 .ks-json-field small{font-size:10px;color:#9a846f}
 .ks-json-array>summary{background:rgba(249,239,225,.52)}
 #contentEditor:not([hidden]){display:block}
-@media(min-width:900px){.ks-json-children{grid-template-columns:repeat(2,minmax(0,1fr))}.ks-json-node{grid-column:1/-1}.ks-json-node .ks-json-node{grid-column:1/-1}}
+@media(min-width:900px){.ks-json-children{grid-template-columns:minmax(0,1fr)}.ks-json-node{grid-column:1/-1}.ks-json-node .ks-json-node{grid-column:1/-1}}
 @media(max-width:680px){.ks-json-document-head{align-items:flex-start;flex-direction:column}.ks-json-children{padding-left:10px}.ks-json-root-meta{white-space:normal}}
