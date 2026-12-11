@@ -197,11 +197,9 @@
     if (typeof value === "number") {
       return '<label class="ks-json-field"><span>' + title + '</span><input type="number" step="any" data-json-value="true" data-json-type="number" data-json-path="' + encoded + '" value="' + escapeHTML(value) + '"></label>';
     }
-    const longText = String(value).length > 100 || /[\r\n]/.test(String(value)) || /<br\s*\/?\s*>/i.test(String(value));
-    if (longText) {
-      return '<label class="ks-json-field ks-json-field-wide"><span>' + title + '</span><textarea data-json-value="true" data-json-type="string" data-json-path="' + encoded + '">' + escapeHTML(value) + '</textarea></label>';
-    }
-    return '<label class="ks-json-field"><span>' + title + '</span><input type="text" data-json-value="true" data-json-type="string" data-json-path="' + encoded + '" value="' + escapeHTML(value) + '"></label>';
+    // Use one consistent expandable control for every string value. This avoids
+    // switching between single-line inputs and textareas based on string length.
+    return '<label class="ks-json-field"><span>' + title + '</span><textarea rows="2" data-json-value="true" data-json-type="string" data-json-path="' + encoded + '">' + escapeHTML(value) + '</textarea></label>';
   }
   function renderJsonNode(key, value, path, depth) {
     const title = escapeHTML(key);
