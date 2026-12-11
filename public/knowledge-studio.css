@@ -216,10 +216,10 @@ body{font-size:15px;line-height:1.55}
 .ks-json-field input:not([type=checkbox]),.ks-json-field textarea{width:100%;min-width:0;border:1px solid #e7d9ca;border-radius:7px;background:#fff;padding:9px 10px;color:#403021;font:13px/1.6 Nunito,sans-serif;outline:none}
 .ks-json-field textarea{height:auto;min-height:56px;max-height:160px;field-sizing:content;resize:vertical;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 "IBM Plex Mono",monospace}
 .ks-json-field input:focus,.ks-json-field textarea:focus{border-color:#bd812e;box-shadow:0 0 0 3px rgba(189,129,46,.1)}
-.ks-json-field-wide{grid-column:1/-1}
+
 .ks-json-boolean{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .ks-json-field small{font-size:10px;color:#9a846f}
 .ks-json-array>summary{background:rgba(249,239,225,.52)}
 #contentEditor:not([hidden]){display:block}
-@media(min-width:900px){.ks-json-children{grid-template-columns:repeat(2,minmax(0,1fr))}.ks-json-node{grid-column:1/-1}.ks-json-node .ks-json-node{grid-column:1/-1}}
+@media(min-width:900px){.ks-json-children{grid-template-columns:minmax(0,1fr)}.ks-json-node{grid-column:1/-1}.ks-json-node .ks-json-node{grid-column:1/-1}}
 @media(max-width:680px){.ks-json-document-head{align-items:flex-start;flex-direction:column}.ks-json-children{padding-left:10px}.ks-json-root-meta{white-space:normal}}
