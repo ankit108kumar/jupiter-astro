@@ -2,8 +2,8 @@
 #jaAstrologerNotesOverlay{position:fixed;inset:0;z-index:2147483004;pointer-events:none;display:block}
 #jaAstrologerNotesOverlay[hidden]{display:none!important}
 #jaAstrologerNotesOverlay .ja-notes-window{
- --jn-bg:#FFFFFF;--jn-panel:#FFFFFF;--jn-alt:#F5F7FA;
- --jn-ink:var(--ink,#0F172A);--jn-muted:#718096;--jn-line:#E4EAF1;
+ --jn-bg:#FFFFFF;--jn-panel:var(--surface,#fff);--jn-alt:#F5F7FA;
+ --jn-ink:var(--ink,#0F172A);--jn-muted:var(--muted,#64748B);--jn-line:var(--line,#E2E8F0);
  --jn-strong:var(--line-strong,#CBD5E1);--jn-accent:var(--saffron,#EA580C);--jn-soft:var(--saffron-soft,rgba(234,88,12,.12));
  pointer-events:auto;position:absolute;right:22px;top:76px;width:min(900px,calc(100vw - 32px));height:min(680px,calc(100vh - 100px));
  display:flex;flex-direction:column;background:#FFFFFF;border:1px solid #DCE4ED;border-radius:12px;
