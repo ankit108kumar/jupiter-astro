@@ -2,16 +2,16 @@
 #jaAstrologerNotesOverlay{position:fixed;inset:0;z-index:2147483004;pointer-events:none;display:block}
 #jaAstrologerNotesOverlay[hidden]{display:none!important}
 #jaAstrologerNotesOverlay .ja-notes-window{
- --jn-bg:var(--paper,#F8FAFC);--jn-panel:var(--surface,#fff);--jn-alt:var(--surface-alt,#F1F5F9);
- --jn-ink:var(--ink,#0F172A);--jn-muted:var(--muted,#64748B);--jn-line:var(--line,#E2E8F0);
+ --jn-bg:#FFFFFF;--jn-panel:#FFFFFF;--jn-alt:#F5F7FA;
+ --jn-ink:var(--ink,#0F172A);--jn-muted:#718096;--jn-line:#E4EAF1;
  --jn-strong:var(--line-strong,#CBD5E1);--jn-accent:var(--saffron,#EA580C);--jn-soft:var(--saffron-soft,rgba(234,88,12,.12));
  pointer-events:auto;position:absolute;right:22px;top:76px;width:min(900px,calc(100vw - 32px));height:min(680px,calc(100vh - 100px));
- display:flex;flex-direction:column;background:var(--jn-bg);border:1px solid var(--jn-line);border-radius:14px;
- box-shadow:0 22px 70px rgba(0,0,0,.24);overflow:hidden;color:var(--jn-ink);
+ display:flex;flex-direction:column;background:#FFFFFF;border:1px solid #DCE4ED;border-radius:12px;
+ box-shadow:0 16px 48px rgba(31,45,61,.16);overflow:hidden;color:var(--jn-ink);
  font:15px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif
 }
 #jaAstrologerNotesOverlay .ja-notes-window.is-maximized{inset:10px;width:auto;height:auto;border-radius:12px}
-#jaAstrologerNotesOverlay .ja-notes-titlebar{height:48px;min-height:48px;display:flex;align-items:center;gap:12px;padding:0 14px;background:linear-gradient(var(--jn-panel),var(--jn-alt));border-bottom:1px solid var(--jn-line);cursor:grab;user-select:none}
+#jaAstrologerNotesOverlay .ja-notes-titlebar{height:48px;min-height:48px;display:flex;align-items:center;gap:12px;padding:0 14px;background:#F7F9FC;border-bottom:1px solid #E4EAF1;cursor:grab;user-select:none}
 #jaAstrologerNotesOverlay .ja-notes-dots{display:flex;gap:8px}
 #jaAstrologerNotesOverlay .ja-notes-dots button{width:12px;height:12px;padding:0;border:0;border-radius:50%;background:#FF6058;color:transparent;box-shadow:inset 0 0 0 1px #0002;font-size:0;cursor:pointer}
 #jaAstrologerNotesOverlay .ja-notes-dots button:nth-child(2){background:#FFBD2E}
@@ -23,7 +23,7 @@
 }
 #jaAstrologerNotesOverlay .ja-notes-head-actions .primary,#jaAstrologerNotesOverlay .ja-notes-empty .primary{background:var(--jn-accent);border-color:var(--jn-accent);color:#fff}
 #jaAstrologerNotesOverlay .ja-notes-layout{display:flex;flex:1;min-height:0}
-#jaAstrologerNotesOverlay .ja-notes-sidebar{width:250px;flex:none;border-right:1px solid var(--jn-line);background:var(--jn-alt);display:flex;flex-direction:column;min-height:0}
+#jaAstrologerNotesOverlay .ja-notes-sidebar{width:250px;flex:none;border-right:1px solid var(--jn-line);background:#F7F9FC;display:flex;flex-direction:column;min-height:0}
 #jaAstrologerNotesOverlay .ja-notes-window.sidebar-hidden .ja-notes-sidebar{display:none}
 #jaAstrologerNotesOverlay .ja-notes-side-head{padding:13px 12px 8px}
 #jaAstrologerNotesOverlay .ja-notes-side-head b{font-size:14px}
@@ -37,22 +37,22 @@
 #jaAstrologerNotesOverlay .ja-notes-item b,#jaAstrologerNotesOverlay .ja-notes-item small,#jaAstrologerNotesOverlay .ja-notes-item time{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #jaAstrologerNotesOverlay .ja-notes-item b{font-size:12px}
 #jaAstrologerNotesOverlay .ja-notes-item small,#jaAstrologerNotesOverlay .ja-notes-item time{font-size:10px;color:var(--jn-muted);margin-top:4px}
-#jaAstrologerNotesOverlay .ja-notes-main{min-width:0;flex:1;display:flex;flex-direction:column;background:var(--jn-bg)}
+#jaAstrologerNotesOverlay .ja-notes-main{min-width:0;flex:1;display:flex;flex-direction:column;background:#FFFFFF}
 #jaAstrologerNotesOverlay .ja-notes-empty{margin:auto;text-align:center;padding:30px;color:var(--jn-muted)}
 #jaAstrologerNotesOverlay .ja-notes-empty h3{color:var(--jn-ink)}
 #jaAstrologerNotesOverlay .ja-notes-editor-wrap{display:flex;flex-direction:column;min-height:0;flex:1}
-#jaAstrologerNotesOverlay .ja-notes-note-head{padding:12px 16px 9px;border-bottom:1px solid var(--jn-line);background:var(--jn-panel)}
+#jaAstrologerNotesOverlay .ja-notes-note-head{padding:12px 16px 9px;border-bottom:1px solid #E4EAF1;background:#FFFFFF}
 #jaAstrologerNotesOverlay .ja-notes-note-head input{width:100%;border:0;outline:0;background:transparent;color:var(--jn-ink);font:750 20px Inter,sans-serif}
 #jaAstrologerNotesOverlay .ja-notes-association{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
 #jaAstrologerNotesOverlay .ja-notes-association-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--jn-muted)}
 #jaAstrologerNotesOverlay .ja-notes-association select{max-width:min(280px,42vw);min-width:110px;height:29px;padding:4px 26px 4px 8px;border:1px solid var(--jn-strong);border-radius:7px;background:var(--jn-panel);color:var(--jn-ink);font:12px Inter,sans-serif}
-#jaAstrologerNotesOverlay .ja-notes-toolbar{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:7px 10px;border-bottom:1px solid var(--jn-line);background:var(--jn-alt)}
+#jaAstrologerNotesOverlay .ja-notes-toolbar{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:7px 10px;border-bottom:1px solid #E4EAF1;background:#F5F7FA}
 #jaAstrologerNotesOverlay .ja-notes-toolbar button,#jaAstrologerNotesOverlay .ja-notes-color{min-width:30px;height:30px;padding:0 8px;border:1px solid var(--jn-strong);border-radius:7px;background:var(--jn-panel);color:var(--jn-ink);font:650 12px Inter,sans-serif;cursor:pointer}
 #jaAstrologerNotesOverlay .ja-notes-toolbar i{height:19px;width:1px;background:var(--jn-line);margin:0 3px}
 #jaAstrologerNotesOverlay .ja-notes-color{position:relative;display:grid;place-items:center}
 #jaAstrologerNotesOverlay .ja-notes-color input{position:absolute;width:1px;height:1px;opacity:0}
-#jaAstrologerNotesOverlay .ja-notes-editor{flex:1;min-height:120px;overflow:auto;padding:18px 22px;outline:0;background:var(--jn-panel);color:var(--jn-ink);font:15px/1.7 Inter,sans-serif}
-#jaAstrologerNotesOverlay .ja-notes-editor:focus{box-shadow:inset 0 0 0 2px var(--jn-soft)}
+#jaAstrologerNotesOverlay .ja-notes-editor{flex:1;min-height:120px;overflow:auto;padding:18px 22px;outline:0;background:#FFFFFF;color:var(--jn-ink);font:15px/1.7 Inter,sans-serif}
+#jaAstrologerNotesOverlay .ja-notes-editor:focus{box-shadow:inset 0 0 0 1px rgba(91,132,180,.18)}
 #jaAstrologerNotesOverlay .ja-notes-editor table{width:100%;margin:12px 0;border-collapse:collapse}
 #jaAstrologerNotesOverlay .ja-notes-editor td,#jaAstrologerNotesOverlay .ja-notes-editor th{min-width:65px;padding:8px;border:1px solid var(--jn-strong);vertical-align:top}
 #jaAstrologerNotesOverlay .ja-notes-editor th{background:var(--jn-alt)}
