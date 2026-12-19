@@ -6999,11 +6999,11 @@ async function renderKundaliComponent(
         <span class="chip ja-dasha-timeline-chip" style="display:flex; align-items:center; gap:6px; min-width:0; padding:2px 10px;">
           <span class="chip-label" style="color:#171717;">Dasha</span>
           <strong class="chip-value" id="${prefix}-dashaChipValue" style="white-space:nowrap;">${dNow.split('–').map(p => ABBR[p] || p.slice(0,2)).join('–')}</strong>
-          <span aria-hidden="true" style="width:1px; height:17px; background:var(--line-strong); opacity:.7;"></span>
-          <span id="${prefix}-dashaRange" style="white-space:nowrap; font-size:.78rem; color:var(--muted);">—</span>
-          <button type="button" id="${prefix}-dashaPrev" aria-label="Previous Dasha period" title="Previous period" disabled style="width:18px;height:18px;min-width:18px;min-height:18px;padding:0;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--text);line-height:16px;cursor:pointer;">‹</button>
-          <button type="button" id="${prefix}-dashaNext" aria-label="Next Dasha period" title="Next period" disabled style="width:18px;height:18px;min-width:18px;min-height:18px;padding:0;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--text);line-height:16px;cursor:pointer;">›</button>
-          <div class="chart-dd" id="${prefix}-dashaSelect" style="width:18px;min-width:18px;flex:0 0 18px;z-index:110;">
+          <span aria-hidden="true" data-dasha-premium hidden style="width:1px; height:17px; background:var(--line-strong); opacity:.7;"></span>
+          <span id="${prefix}-dashaRange" data-dasha-premium hidden style="white-space:nowrap; font-size:.78rem; color:var(--muted);">—</span>
+          <button type="button" id="${prefix}-dashaPrev" data-dasha-premium hidden aria-label="Previous Dasha period" title="Previous period" disabled style="width:18px;height:18px;min-width:18px;min-height:18px;padding:0;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--text);line-height:16px;cursor:pointer;">‹</button>
+          <button type="button" id="${prefix}-dashaNext" data-dasha-premium hidden aria-label="Next Dasha period" title="Next period" disabled style="width:18px;height:18px;min-width:18px;min-height:18px;padding:0;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--text);line-height:16px;cursor:pointer;">›</button>
+          <div class="chart-dd" id="${prefix}-dashaSelect" data-dasha-premium hidden style="width:18px;min-width:18px;flex:0 0 18px;z-index:110;">
             <button type="button" class="chart-dd-trigger" aria-label="Select MD AD PD period" aria-expanded="false" title="Select MD–AD–PD period" style="width:16px;min-width:16px;height:16px;min-height:16px;padding:0;border:0;border-radius:4px;background:transparent;justify-content:center;gap:0;font-size:12px;line-height:16px;">
               <span aria-hidden="true">⏷</span>
             </button>
@@ -7808,13 +7808,32 @@ document.getElementById(`${prefix}-lkMonthlyDuration`).textContent =
     vimOrder: VIM_ORDER,
     planets: PL.map(([planet]) => planet)
   };
-  if (window.DetailedDashaOverview) {
-    window.DetailedDashaOverview.prepare({
-      kData: kData,
-      evalMs: currentEvalMs,
-      helpers: ddoHelpers
-    }).then(rows => initialiseDashaTimeline(rows));
+  const preparePremiumDasha = user => {
+    const premiumControls = targetEl.querySelectorAll('[data-dasha-premium]');
+    if (!user) {
+      premiumControls.forEach(control => { control.hidden = true; });
+      updateDashaHeader();
+      return;
+    }
+    premiumControls.forEach(control => { control.hidden = false; });
+    if (window.DetailedDashaOverview) {
+      window.DetailedDashaOverview.prepare({
+        kData: kData,
+        evalMs: currentEvalMs,
+        helpers: ddoHelpers
+      }).then(rows => initialiseDashaTimeline(rows));
+    }
+  };
+  if (window.jaAuthReady && typeof window.jaAuthReady.then === 'function') {
+    window.jaAuthReady.then(preparePremiumDasha);
+  } else {
+    preparePremiumDasha(!!(window.firebaseAuth && window.firebaseAuth.currentUser));
   }
+  window.addEventListener('ja-auth-state-changed', event => {
+    const user = event && event.detail && Object.prototype.hasOwnProperty.call(event.detail, 'user')
+      ? event.detail.user : (window.firebaseAuth && window.firebaseAuth.currentUser);
+    preparePremiumDasha(user);
+  });
 
   openTab('overview');
   const referenceUpdate = schedulePlanetaryReferenceUpdate(kData, targetEl, prefix, () => currentEvalMs, () => activeTabKey, async () => {
