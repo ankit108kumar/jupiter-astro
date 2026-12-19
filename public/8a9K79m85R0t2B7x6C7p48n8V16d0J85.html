@@ -7276,6 +7276,17 @@ if (offsetInput) {
       };
       renderDashaDrill();
 
+      // The timeline data is prepared during chart generation; mount it only
+      // after the Dasha tab has created its actual DOM container.
+      const ddoContainer = document.getElementById(`${prefix}-dashatree`);
+      if (ddoContainer && window.DetailedDashaOverview) {
+        window.DetailedDashaOverview.mount({
+          container: ddoContainer,
+          kData: kData,
+          evalMs: currentEvalMs,
+          helpers: ddoHelpers
+        });
+      }
 
     } else if (tabKey === 'transit') {
       const transitInsights = document.getElementById(`${prefix}-trInsightsGated`);
@@ -7695,10 +7706,8 @@ document.getElementById(`${prefix}-lkMonthlyDuration`).textContent =
     vimOrder: VIM_ORDER,
     planets: PL.map(([planet]) => planet)
   };
-  const ddoContainer = document.getElementById(`${prefix}-dashatree`);
-  if (ddoContainer && window.DetailedDashaOverview) {
-    window.DetailedDashaOverview.mount({
-      container: ddoContainer,
+  if (window.DetailedDashaOverview) {
+    window.DetailedDashaOverview.prepare({
       kData: kData,
       evalMs: currentEvalMs,
       helpers: ddoHelpers
