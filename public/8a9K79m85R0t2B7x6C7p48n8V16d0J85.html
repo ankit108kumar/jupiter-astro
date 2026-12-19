@@ -6886,6 +6886,23 @@ async function renderKundaliComponent(
       String(date.getMonth() + 1).padStart(2, '0') + '/' + date.getFullYear();
   }
 
+  function dashaSequenceMarkup(row) {
+    const planets = [
+      { lord: row.md, number: row.mdNo },
+      { lord: row.ad, number: row.adNo },
+      { lord: row.pd, number: row.pdNo }
+    ];
+    const colors = window.JA_PLANET_COLORS || {};
+    return planets.map((item, index) => {
+      const lord = String(item.lord || '');
+      const color = colors[lord] || 'var(--text)';
+      const number = item.number == null ? '' : String(item.number);
+      return (index ? '<span aria-hidden="true" style="color:var(--muted);margin:0 3px;">–</span>' : '') +
+        '<span style="color:' + esc(color) + ';font-weight:650;">' + esc(shortDashaLord(lord)) + '</span>' +
+        '<span style="color:var(--muted);font-size:.76em;font-weight:400;margin-left:2px;">(' + esc(number) + ')</span>';
+    }).join('');
+  }
+
   function updateDashaHeader() {
     const chain = dashaChain(kData.md.list, currentEvalMs, 365.25);
     const dashaText = chain.slice(0, 3).map(p => shortDashaLord(p.lord)).join('–') || '—';
@@ -6905,9 +6922,13 @@ async function renderKundaliComponent(
     const render = () => {
       selectedIndex = Math.max(0, Math.min(rows.length - 1, selectedIndex));
       const row = rows[selectedIndex];
-      const sequence = [row.md, row.ad, row.pd].map(shortDashaLord).join('–');
       const chip = targetEl.querySelector(`#${prefix}-dashaChipValue`);
-      if (chip) chip.textContent = sequence;
+      if (chip) {
+        chip.innerHTML = dashaSequenceMarkup(row);
+        chip.style.display = 'inline-flex';
+        chip.style.alignItems = 'baseline';
+        chip.style.whiteSpace = 'nowrap';
+      }
       range.textContent = formatDashaDate(row.start) + ' – ' + formatDashaDate(row.end);
       select.value = String(selectedIndex);
       previous.disabled = selectedIndex === 0;
@@ -6918,7 +6939,8 @@ async function renderKundaliComponent(
 
     select.innerHTML = '<option value="">⌄</option>' + rows.map((row, index) =>
       '<option value="' + index + '">' +
-      [row.md, row.ad, row.pd].map(shortDashaLord).join('–') +
+      [row.md, row.ad, row.pd].map((lord, i) => shortDashaLord(lord) + ' (' +
+        [row.mdNo, row.adNo, row.pdNo][i] + ')').join(' – ') +
       ' · ' + formatDashaDate(row.start) + '</option>'
     ).join('');
     select.disabled = false;
