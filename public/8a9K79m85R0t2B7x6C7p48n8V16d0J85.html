@@ -6937,7 +6937,7 @@ async function renderKundaliComponent(
       next.style.opacity = next.disabled ? '.45' : '1';
     };
 
-    select.innerHTML = '<option value="">⌄</option>' + rows.map((row, index) =>
+    select.innerHTML = '<option value="">⏷</option>' + rows.map((row, index) =>
       '<option value="' + index + '">' +
       [row.md, row.ad, row.pd].map((lord, i) => shortDashaLord(lord) + ' (' +
         [row.mdNo, row.adNo, row.pdNo][i] + ')').join(' – ') +
