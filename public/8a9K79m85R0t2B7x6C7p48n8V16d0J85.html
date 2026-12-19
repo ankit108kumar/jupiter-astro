@@ -7238,43 +7238,8 @@ if (offsetInput) {
   });
 }
 
-      // 3. Drill-down tree rendering
-      let curPath = [];
-      const treeBox = document.getElementById(`${prefix}-dashatree`);
-      const renderDashaDrill = () => {
-        let list = kData.md.list;
-        for (let seg of curPath) {
-          list = subPeriods(seg.lord, seg.start, seg.years, 365.25);
-        }
-        let crumbs = `<div class="crumbs"><button type="button" data-lv="-1">Mahadashas</button>`;
-        curPath.forEach((p, i) => { crumbs += `<span>›</span><button type="button" data-lv="${i}">${p.lord}</button>`; });
-        crumbs += `</div>`;
-
-        let rows = list.map((p, i) => `
-          <tr class="${currentEvalMs >= p.start && currentEvalMs < p.end ? 'now' : ''} ${curPath.length < 4 ? 'click' : ''}" data-idx="${i}">
-            <td><b>${p.lord}</b></td>
-            <td class="num">${fmtDate(p.start)}</td>
-            <td class="num">${fmtDate(p.end)}</td>
-            <td class="num">${fmtSpan(p.end - p.start)}</td>
-            <td>${curPath.length < 4 ? 'Explore ›' : ''}</td>
-          </tr>
-        `).join('');
-
-        treeBox.innerHTML = crumbs + `<div class="scroll"><table><thead><tr><th>Lord</th><th>Starts</th><th>Ends</th><th>Duration</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
-
-        treeBox.querySelectorAll('button[data-lv]').forEach(b => b.addEventListener('click', () => {
-          const lv = +b.dataset.lv;
-          curPath = lv === -1 ? [] : curPath.slice(0, lv + 1);
-          renderDashaDrill();
-        }));
-        if (curPath.length < 4) {
-          treeBox.querySelectorAll('tr.click').forEach(tr => tr.addEventListener('click', () => {
-            curPath.push(list[+tr.dataset.idx]);
-            renderDashaDrill();
-          }));
-        }
-      };
-      renderDashaDrill();
+      // DDO is mounted eagerly during chart initialisation.
+      // Do not overwrite its container with the retired legacy drill-down renderer.
 
 
     } else if (tabKey === 'transit') {
