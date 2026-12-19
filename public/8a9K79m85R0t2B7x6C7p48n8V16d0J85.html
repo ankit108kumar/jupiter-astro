@@ -7277,24 +7277,6 @@ if (offsetInput) {
       renderDashaDrill();
 
 
-      // ==========================================
-      // DETAILED DASHA OVERVIEW — LAZY INITIALISATION
-      // ==========================================
-
-      const ddoContainer = document.getElementById(
-        `${prefix}-dashatree`
-      );
-
-      if (ddoContainer && window.DetailedDashaOverview) {
-        window.DetailedDashaOverview.mount({
-          container: ddoContainer,
-          kData: kData,
-          evalMs: currentEvalMs,
-          helpers: ddoHelpers
-        });
-      }
-
-
     } else if (tabKey === 'transit') {
       const transitInsights = document.getElementById(`${prefix}-trInsightsGated`);
       const navTaraToggle = document.getElementById(`${prefix}-trNavTaraToggle`);
