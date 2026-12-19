@@ -6912,35 +6912,51 @@ async function renderKundaliComponent(
 
   function initialiseDashaTimeline(rows) {
     if (!Array.isArray(rows) || !rows.length) return;
-    const select = targetEl.querySelector(`#${prefix}-dashaSelect`);
+    const select = targetEl.querySelector(\`#\${prefix}-dashaSelect\`);
     const trigger = select?.querySelector('.chart-dd-trigger');
     const menu = select?.querySelector('.chart-dd-menu');
-    const range = targetEl.querySelector(`#${prefix}-dashaRange`);
-    const previous = targetEl.querySelector(`#${prefix}-dashaPrev`);
-    const next = targetEl.querySelector(`#${prefix}-dashaNext`);
-    if (!select || !trigger || !menu || !range || !previous || !next) return;
+    const range = targetEl.querySelector(\`#\${prefix}-dashaRange\`);
+    const previous = targetEl.querySelector(\`#\${prefix}-dashaPrev\`);
+    const nowButton = targetEl.querySelector(\`#\${prefix}-dashaNow\`);
+    const next = targetEl.querySelector(\`#\${prefix}-dashaNext\`);
+    if (!select || !trigger || !menu || !range || !previous || !nowButton || !next) return;
 
-    let selectedIndex = window.DetailedDashaOverview.getRowIndex(rows, currentEvalMs);
-    const render = () => {
-      selectedIndex = Math.max(0, Math.min(rows.length - 1, selectedIndex));
-      const row = rows[selectedIndex];
-      const chip = targetEl.querySelector(`#${prefix}-dashaChipValue`);
-      if (chip) {
-        chip.innerHTML = dashaSequenceMarkup(row);
-        chip.style.display = 'inline-flex';
-        chip.style.alignItems = 'baseline';
-        chip.style.whiteSpace = 'nowrap';
-      }
-      range.textContent = formatDashaDate(row.start) + ' – ' + formatDashaDate(row.end);
-      menu.querySelectorAll('.chart-dd-option').forEach(option => {
-        option.classList.toggle('selected', Number(option.dataset.index) === selectedIndex);
+    let state = select.__jaDashaState;
+    if (!state) {
+      state = { rows: [], selectedIndex: 0 };
+      select.__jaDashaState = state;
+      const closeMenu = () => {
+        menu.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+      };
+      trigger.addEventListener('click', event => {
+        event.stopPropagation();
+        const opening = menu.hidden;
+        menu.hidden = !opening;
+        trigger.setAttribute('aria-expanded', String(opening));
       });
-      previous.disabled = selectedIndex === 0;
-      next.disabled = selectedIndex === rows.length - 1;
-      previous.style.opacity = previous.disabled ? '.45' : '1';
-      next.style.opacity = next.disabled ? '.45' : '1';
-    };
+      menu.addEventListener('click', event => {
+        const option = event.target.closest('.chart-dd-option');
+        if (!option || !menu.contains(option)) return;
+        state.selectedIndex = Number(option.dataset.index);
+        closeMenu();
+        render();
+      });
+      select.addEventListener('click', event => event.stopPropagation());
+      document.addEventListener('click', event => {
+        if (!select.contains(event.target)) closeMenu();
+      });
+      previous.addEventListener('click', () => { state.selectedIndex--; render(); });
+      nowButton.addEventListener('click', () => {
+        state.selectedIndex = window.DetailedDashaOverview.getRowIndex(state.rows, Date.now());
+        closeMenu();
+        render();
+      });
+      next.addEventListener('click', () => { state.selectedIndex++; render(); });
+      select.__jaDashaClose = closeMenu;
+    }
 
+    state.rows = rows;
     const planetColors = window.JA_PLANET_COLORS || {};
     menu.innerHTML = rows.map((row, index) =>
       '<button type="button" class="chart-dd-option" data-index="' + index + '">' +
@@ -6952,30 +6968,33 @@ async function renderKundaliComponent(
       ).join(' – ') +
       ' · <span style="color:var(--ink);font-weight:500;">' + formatDashaDate(row.start) + '</span></button>'
     ).join('');
-    previous.disabled = false;
-    next.disabled = false;
-    trigger.addEventListener('click', event => {
-      event.stopPropagation();
-      const opening = menu.hidden;
-      menu.hidden = !opening;
-      trigger.setAttribute('aria-expanded', String(opening));
-    });
-    menu.addEventListener('click', event => {
-      const option = event.target.closest('.chart-dd-option');
-      if (!option) return;
-      selectedIndex = Number(option.dataset.index);
-      menu.hidden = true;
-      trigger.setAttribute('aria-expanded', 'false');
-      render();
-    });
-    document.addEventListener('click', event => {
-      if (!select.contains(event.target)) {
-        menu.hidden = true;
-        trigger.setAttribute('aria-expanded', 'false');
+
+    function render() {
+      state.selectedIndex = Math.max(0, Math.min(state.rows.length - 1, state.selectedIndex));
+      const row = state.rows[state.selectedIndex];
+      const chip = targetEl.querySelector(\`#\${prefix}-dashaChipValue\`);
+      if (chip) {
+        chip.innerHTML = dashaSequenceMarkup(row);
+        chip.style.display = 'inline-flex';
+        chip.style.alignItems = 'baseline';
+        chip.style.whiteSpace = 'nowrap';
       }
-    });
-    previous.addEventListener('click', () => { selectedIndex--; render(); });
-    next.addEventListener('click', () => { selectedIndex++; render(); });
+      range.textContent = formatDashaDate(row.start) + ' – ' + formatDashaDate(row.end);
+      menu.querySelectorAll('.chart-dd-option').forEach(option => {
+        option.classList.toggle('selected', Number(option.dataset.index) === state.selectedIndex);
+      });
+      previous.disabled = state.selectedIndex === 0;
+      next.disabled = state.selectedIndex === state.rows.length - 1;
+      previous.style.opacity = previous.disabled ? '.45' : '1';
+      next.style.opacity = next.disabled ? '.45' : '1';
+    }
+    state.render = render;
+    if (!state.initialized) {
+      state.selectedIndex = window.DetailedDashaOverview.getRowIndex(rows, currentEvalMs);
+      state.initialized = true;
+    } else {
+      state.selectedIndex = Math.max(0, Math.min(rows.length - 1, state.selectedIndex));
+    }
     render();
   }
 
@@ -7002,6 +7021,7 @@ async function renderKundaliComponent(
           <span aria-hidden="true" data-dasha-premium hidden style="width:1px; height:17px; background:var(--line-strong); opacity:.7;"></span>
           <span id="${prefix}-dashaRange" data-dasha-premium hidden style="white-space:nowrap; font-size:.78rem; color:var(--muted);">—</span>
           <button type="button" id="${prefix}-dashaPrev" data-dasha-premium hidden aria-label="Previous Dasha period" title="Previous period" disabled style="width:18px;height:18px;min-width:18px;min-height:18px;padding:0;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--text);line-height:16px;cursor:pointer;">‹</button>
+          <button type="button" id="${prefix}-dashaNow" data-dasha-premium hidden aria-label="Go to current running Dasha" title="Current running Dasha" style="width:18px;height:18px;min-width:18px;min-height:18px;padding:0;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--text);font-size:10px;font-weight:700;line-height:16px;cursor:pointer;">N</button>
           <button type="button" id="${prefix}-dashaNext" data-dasha-premium hidden aria-label="Next Dasha period" title="Next period" disabled style="width:18px;height:18px;min-width:18px;min-height:18px;padding:0;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--text);line-height:16px;cursor:pointer;">›</button>
           <div class="chart-dd" id="${prefix}-dashaSelect" data-dasha-premium hidden style="width:18px;min-width:18px;flex:0 0 18px;z-index:110;">
             <button type="button" class="chart-dd-trigger" aria-label="Select MD AD PD period" aria-expanded="false" title="Select MD–AD–PD period" style="width:16px;min-width:16px;height:16px;min-height:16px;padding:0;border:0;border-radius:4px;background:transparent;justify-content:center;gap:0;font-size:12px;line-height:16px;">
@@ -7811,6 +7831,8 @@ document.getElementById(`${prefix}-lkMonthlyDuration`).textContent =
   const preparePremiumDasha = user => {
     const premiumControls = targetEl.querySelectorAll('[data-dasha-premium]');
     if (!user) {
+      const dashaSelect = targetEl.querySelector(`#${prefix}-dashaSelect`);
+      if (dashaSelect?.__jaDashaClose) dashaSelect.__jaDashaClose();
       premiumControls.forEach(control => { control.hidden = true; });
       updateDashaHeader();
       return;
