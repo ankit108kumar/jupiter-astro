@@ -7276,7 +7276,23 @@ if (offsetInput) {
       };
       renderDashaDrill();
 
-      // DDO is mounted eagerly during chart initialisation; it renders in its own sibling section.
+
+      // ==========================================
+      // DETAILED DASHA OVERVIEW — LAZY INITIALISATION
+      // ==========================================
+
+      const ddoContainer = document.getElementById(
+        `${prefix}-dashatree`
+      );
+
+      if (ddoContainer && window.DetailedDashaOverview) {
+        window.DetailedDashaOverview.mount({
+          container: ddoContainer,
+          kData: kData,
+          evalMs: currentEvalMs,
+          helpers: ddoHelpers
+        });
+      }
 
 
     } else if (tabKey === 'transit') {
