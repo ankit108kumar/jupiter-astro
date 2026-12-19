@@ -1709,7 +1709,7 @@ input:focus-visible { border-color: var(--saffron); }
 .chip-value { color: var(--saffron); font-size: inherit; font-weight: 700; }
 .chip.alert { background: var(--bad-soft); border-color: var(--bad); }
 
-/* Keep the Dasha header controls in fixed slots, independent of selected text. */
+/* Keep the Dasha header controls stable while giving both text fields room to render fully. */
 .ja-dasha-timeline-chip {
   flex: 0 0 auto;
   flex-wrap: nowrap;
@@ -1720,20 +1720,20 @@ input:focus-visible { border-color: var(--saffron); }
 .ja-dasha-timeline-chip > strong[id$="-dashaChipValue"] {
   display: inline-flex;
   align-items: baseline;
-  flex: 0 0 112px;
-  width: 112px;
-  min-width: 112px;
-  overflow: hidden;
+  flex: 0 0 190px;
+  width: 190px;
+  min-width: 190px;
+  overflow: visible;
   white-space: nowrap;
 }
 
 .ja-dasha-timeline-chip > span[id$="-dashaRange"] {
   display: inline-block;
-  flex: 0 0 132px;
-  width: 132px;
-  min-width: 132px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: 0 0 190px;
+  width: 190px;
+  min-width: 190px;
+  overflow: visible;
+  text-overflow: clip;
   white-space: nowrap;
 }
 
@@ -1767,18 +1767,6 @@ input:focus-visible { border-color: var(--saffron); }
     gap: 4px;
     padding-left: 7px;
     padding-right: 7px;
-  }
-
-  .ja-dasha-timeline-chip > strong[id$="-dashaChipValue"] {
-    flex-basis: 96px;
-    width: 96px;
-    min-width: 96px;
-  }
-
-  .ja-dasha-timeline-chip > span[id$="-dashaRange"] {
-    flex-basis: 112px;
-    width: 112px;
-    min-width: 112px;
   }
 }
 
