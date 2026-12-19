@@ -6941,10 +6941,15 @@ async function renderKundaliComponent(
       next.style.opacity = next.disabled ? '.45' : '1';
     };
 
+    const planetColors = window.JA_PLANET_COLORS || {};
     menu.innerHTML = rows.map((row, index) =>
       '<button type="button" class="chart-dd-option" data-index="' + index + '">' +
-      [row.md, row.ad, row.pd].map((lord, i) => shortDashaLord(lord) + ' (' +
-        [row.mdNo, row.adNo, row.pdNo][i] + ')').join(' – ') +
+      [row.md, row.ad, row.pd].map((lord, i) =>
+        '<span style="color:' + esc(planetColors[String(lord || '')] || 'var(--ink)') + ';font-weight:650;">' +
+        esc(shortDashaLord(lord)) + '</span>' +
+        '<span style="color:var(--muted);font-size:.76em;font-weight:400;"> (' +
+        esc([row.mdNo, row.adNo, row.pdNo][i]) + ')</span>'
+      ).join(' – ') +
       ' · <span style="color:var(--ink);font-weight:500;">' + formatDashaDate(row.start) + '</span></button>'
     ).join('');
     previous.disabled = false;
@@ -6992,7 +6997,7 @@ async function renderKundaliComponent(
         <span class="chip"><span class="chip-label">Rashi</span><span class="chip-value" id="${prefix}-jaRashiChip">${SIGNS[kData.moonSign][0]}</span></span>
         <span class="chip"><span class="chip-label">Nakshatra</span><span class="chip-value" id="${prefix}-jaNakChip">${NAK[nk.i][0]} (Pada ${nk.pada})</span></span>
         <span class="chip ja-dasha-timeline-chip" style="display:flex; align-items:center; gap:6px; min-width:0; padding:2px 10px;">
-          <span class="chip-label">Dasha</span>
+          <span class="chip-label" style="color:#171717;">Dasha</span>
           <strong class="chip-value" id="${prefix}-dashaChipValue" style="white-space:nowrap;">${dNow.split('–').map(p => ABBR[p] || p.slice(0,2)).join('–')}</strong>
           <span aria-hidden="true" style="width:1px; height:17px; background:var(--line-strong); opacity:.7;"></span>
           <span id="${prefix}-dashaRange" style="white-space:nowrap; font-size:.78rem; color:var(--muted);">—</span>
@@ -7002,7 +7007,7 @@ async function renderKundaliComponent(
             <button type="button" class="chart-dd-trigger" aria-label="Select MD AD PD period" aria-expanded="false" title="Select MD–AD–PD period" style="width:16px;min-width:16px;height:16px;min-height:16px;padding:0;border:0;border-radius:4px;background:transparent;justify-content:center;gap:0;font-size:12px;line-height:16px;">
               <span aria-hidden="true">⏷</span>
             </button>
-            <div class="chart-dd-menu" hidden style="max-height:432px;min-width:220px;max-width:min(340px,85vw);"></div>
+            <div class="chart-dd-menu" hidden style="max-height:432px;min-width:220px;max-width:min(340px,85vw);z-index:1200;background:rgba(255,255,255,.76);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);"></div>
           </div>
         </span>
       
