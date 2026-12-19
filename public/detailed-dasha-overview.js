@@ -427,6 +427,38 @@ function renderVirtual(instance, forceCentre) {
     }
   }
 
+  async function prepare(options) {
+    const { kData, helpers } = options || {};
+    if (!kData || !helpers) return;
+
+    if (window.jaAuthReady && typeof window.jaAuthReady.then === "function") {
+      await window.jaAuthReady;
+    }
+    if (!(window.firebaseAuth && window.firebaseAuth.currentUser)) return;
+
+    const cache = cacheFor(kData, kData.offsetDays || 0);
+    if (cache.rows) return cache.rows;
+
+    if (!cache.promise) {
+      cache.promise = buildTimeline(kData, helpers, null)
+        .then(rows => {
+          cache.rows = rows;
+          return rows;
+        })
+        .catch(error => {
+          cache.promise = null;
+          throw error;
+        });
+    }
+
+    try {
+      return await cache.promise;
+    } catch (error) {
+      console.error("Detailed Dasha Overview preparation:", error);
+      return null;
+    }
+  }
+
   async function mount(options) {
     const {
       container,
@@ -574,6 +606,6 @@ ui.loading.hidden = true;
     queued.forEach(options => mount(options));
   });
 
-  window.DetailedDashaOverview = { mount, getRunningSequence, invalidate };
+  window.DetailedDashaOverview = { prepare, mount, getRunningSequence, invalidate };
 
 })();
