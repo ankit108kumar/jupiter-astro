@@ -6913,10 +6913,12 @@ async function renderKundaliComponent(
   function initialiseDashaTimeline(rows) {
     if (!Array.isArray(rows) || !rows.length) return;
     const select = targetEl.querySelector(`#${prefix}-dashaSelect`);
+    const trigger = select?.querySelector('.chart-dd-trigger');
+    const menu = select?.querySelector('.chart-dd-menu');
     const range = targetEl.querySelector(`#${prefix}-dashaRange`);
     const previous = targetEl.querySelector(`#${prefix}-dashaPrev`);
     const next = targetEl.querySelector(`#${prefix}-dashaNext`);
-    if (!select || !range || !previous || !next) return;
+    if (!select || !trigger || !menu || !range || !previous || !next) return;
 
     let selectedIndex = window.DetailedDashaOverview.getRowIndex(rows, currentEvalMs);
     const render = () => {
@@ -6930,27 +6932,45 @@ async function renderKundaliComponent(
         chip.style.whiteSpace = 'nowrap';
       }
       range.textContent = formatDashaDate(row.start) + ' – ' + formatDashaDate(row.end);
-      select.value = String(selectedIndex);
+      menu.querySelectorAll('.chart-dd-option').forEach(option => {
+        option.classList.toggle('selected', Number(option.dataset.index) === selectedIndex);
+      });
       previous.disabled = selectedIndex === 0;
       next.disabled = selectedIndex === rows.length - 1;
       previous.style.opacity = previous.disabled ? '.45' : '1';
       next.style.opacity = next.disabled ? '.45' : '1';
     };
 
-    select.innerHTML = '<option value="">⏷</option>' + rows.map((row, index) =>
-      '<option value="' + index + '">' +
+    menu.innerHTML = rows.map((row, index) =>
+      '<button type="button" class="chart-dd-option" data-index="' + index + '">' +
       [row.md, row.ad, row.pd].map((lord, i) => shortDashaLord(lord) + ' (' +
         [row.mdNo, row.adNo, row.pdNo][i] + ')').join(' – ') +
-      ' · ' + formatDashaDate(row.start) + '</option>'
+      ' · ' + formatDashaDate(row.start) + '</button>'
     ).join('');
-    select.disabled = false;
     previous.disabled = false;
     next.disabled = false;
+    trigger.addEventListener('click', event => {
+      event.stopPropagation();
+      const opening = menu.hidden;
+      menu.hidden = !opening;
+      trigger.setAttribute('aria-expanded', String(opening));
+    });
+    menu.addEventListener('click', event => {
+      const option = event.target.closest('.chart-dd-option');
+      if (!option) return;
+      selectedIndex = Number(option.dataset.index);
+      menu.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      render();
+    });
+    document.addEventListener('click', event => {
+      if (!select.contains(event.target)) {
+        menu.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+    });
     previous.addEventListener('click', () => { selectedIndex--; render(); });
     next.addEventListener('click', () => { selectedIndex++; render(); });
-    select.addEventListener('change', () => {
-      if (select.value !== '') { selectedIndex = Number(select.value); render(); }
-    });
     render();
   }
 
@@ -6978,9 +6998,12 @@ async function renderKundaliComponent(
           <span id="${prefix}-dashaRange" style="white-space:nowrap; font-size:.78rem; color:var(--muted);">—</span>
           <button type="button" id="${prefix}-dashaPrev" aria-label="Previous Dasha period" title="Previous period" disabled style="width:23px;height:23px;padding:0;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface);color:var(--text);line-height:1;cursor:pointer;">‹</button>
           <button type="button" id="${prefix}-dashaNext" aria-label="Next Dasha period" title="Next period" disabled style="width:23px;height:23px;padding:0;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface);color:var(--text);line-height:1;cursor:pointer;">›</button>
-          <select id="${prefix}-dashaSelect" aria-label="Select MD AD PD period" disabled style="display:block;flex:0 0 18px;box-sizing:border-box;width:18px;min-width:18px;max-width:18px;height:18px;min-height:18px;max-height:18px;margin:0;padding:0;border:0;appearance:none;-webkit-appearance:none;background:transparent;color:var(--text);font-size:12px;line-height:16px;text-align:center;vertical-align:middle;cursor:pointer;" title="Select MD–AD–PD period">
-            <option value="">⌄</option>
-          </select>
+          <div class="chart-dd" id="${prefix}-dashaSelect" style="width:18px;min-width:18px;flex:0 0 18px;z-index:110;">
+            <button type="button" class="chart-dd-trigger" aria-label="Select MD AD PD period" aria-expanded="false" title="Select MD–AD–PD period" style="width:18px;min-width:18px;height:18px;padding:0;border:0;border-radius:4px;background:transparent;justify-content:center;gap:0;font-size:12px;line-height:18px;">
+              <span aria-hidden="true">⏷</span>
+            </button>
+            <div class="chart-dd-menu" hidden style="max-height:432px;min-width:220px;max-width:min(340px,85vw);"></div>
+          </div>
         </span>
       
 </div>
