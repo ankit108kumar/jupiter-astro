@@ -6875,20 +6875,62 @@ async function renderKundaliComponent(
     recordId
   );
 
-  function updateDashaHeader() {
-  const chain = dashaChain(kData.md.list, currentEvalMs, 365.25);
-
-  const dashaText = chain
-    .slice(0, 3)
-    .map(p => p.lord)
-    .join('–') || '—';
-
-  const chip = targetEl.querySelector(`#${prefix}-dashaChipValue`);
-
-  if (chip) {
-    chip.textContent = dashaText;
+  function shortDashaLord(lord) {
+    return ABBR[lord] || String(lord || '').slice(0, 2);
   }
-}
+
+  function formatDashaDate(value) {
+    const date = new Date(Number(value));
+    if (!Number.isFinite(date.getTime())) return '—';
+    return String(date.getDate()).padStart(2, '0') + '/' +
+      String(date.getMonth() + 1).padStart(2, '0') + '/' + date.getFullYear();
+  }
+
+  function updateDashaHeader() {
+    const chain = dashaChain(kData.md.list, currentEvalMs, 365.25);
+    const dashaText = chain.slice(0, 3).map(p => shortDashaLord(p.lord)).join('–') || '—';
+    const chip = targetEl.querySelector(`#${prefix}-dashaChipValue`);
+    if (chip) chip.textContent = dashaText;
+  }
+
+  function initialiseDashaTimeline(rows) {
+    if (!Array.isArray(rows) || !rows.length) return;
+    const select = targetEl.querySelector(`#${prefix}-dashaSelect`);
+    const range = targetEl.querySelector(`#${prefix}-dashaRange`);
+    const previous = targetEl.querySelector(`#${prefix}-dashaPrev`);
+    const next = targetEl.querySelector(`#${prefix}-dashaNext`);
+    if (!select || !range || !previous || !next) return;
+
+    let selectedIndex = window.DetailedDashaOverview.getRowIndex(rows, currentEvalMs);
+    const render = () => {
+      selectedIndex = Math.max(0, Math.min(rows.length - 1, selectedIndex));
+      const row = rows[selectedIndex];
+      const sequence = [row.md, row.ad, row.pd].map(shortDashaLord).join('–');
+      const chip = targetEl.querySelector(`#${prefix}-dashaChipValue`);
+      if (chip) chip.textContent = sequence;
+      range.textContent = formatDashaDate(row.start) + ' – ' + formatDashaDate(row.end);
+      select.value = String(selectedIndex);
+      previous.disabled = selectedIndex === 0;
+      next.disabled = selectedIndex === rows.length - 1;
+      previous.style.opacity = previous.disabled ? '.45' : '1';
+      next.style.opacity = next.disabled ? '.45' : '1';
+    };
+
+    select.innerHTML = '<option value="">⌄</option>' + rows.map((row, index) =>
+      '<option value="' + index + '">' +
+      [row.md, row.ad, row.pd].map(shortDashaLord).join('–') +
+      ' · ' + formatDashaDate(row.start) + '</option>'
+    ).join('');
+    select.disabled = false;
+    previous.disabled = false;
+    next.disabled = false;
+    previous.addEventListener('click', () => { selectedIndex--; render(); });
+    next.addEventListener('click', () => { selectedIndex++; render(); });
+    select.addEventListener('change', () => {
+      if (select.value !== '') { selectedIndex = Number(select.value); render(); }
+    });
+    render();
+  }
 
   targetEl.innerHTML = `
     <div class="dash-head">
@@ -6907,7 +6949,17 @@ async function renderKundaliComponent(
         <span class="chip"><span class="chip-label">Lagna</span><span class="chip-value" id="${prefix}-jaLagnaChip">${SIGNS[kData.ascSign][0]}</span></span>
         <span class="chip"><span class="chip-label">Rashi</span><span class="chip-value" id="${prefix}-jaRashiChip">${SIGNS[kData.moonSign][0]}</span></span>
         <span class="chip"><span class="chip-label">Nakshatra</span><span class="chip-value" id="${prefix}-jaNakChip">${NAK[nk.i][0]} (Pada ${nk.pada})</span></span>
-        <span class="chip"><span class="chip-label">Dasha</span><span class="chip-value" id="${prefix}-dashaChipValue">${dNow}</span></span>
+        <span class="chip ja-dasha-timeline-chip" style="display:flex; align-items:center; gap:9px; min-width:0; padding:6px 9px;">
+          <span class="chip-label">Dasha</span>
+          <strong class="chip-value" id="${prefix}-dashaChipValue" style="white-space:nowrap;">${dNow.split('–').map(p => ABBR[p] || p.slice(0,2)).join('–')}</strong>
+          <span aria-hidden="true" style="width:1px; height:17px; background:var(--line-strong); opacity:.7;"></span>
+          <span id="${prefix}-dashaRange" style="white-space:nowrap; font-size:.78rem; color:var(--muted);">—</span>
+          <button type="button" id="${prefix}-dashaPrev" aria-label="Previous Dasha period" title="Previous period" disabled style="width:23px;height:23px;padding:0;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface);color:var(--text);line-height:1;cursor:pointer;">‹</button>
+          <button type="button" id="${prefix}-dashaNext" aria-label="Next Dasha period" title="Next period" disabled style="width:23px;height:23px;padding:0;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface);color:var(--text);line-height:1;cursor:pointer;">›</button>
+          <select id="${prefix}-dashaSelect" aria-label="Select MD AD PD period" disabled style="max-width:24px;width:24px;padding:0;border:0;background:transparent;color:var(--text);cursor:pointer;" title="Select MD–AD–PD period">
+            <option value="">⌄</option>
+          </select>
+        </span>
       
 </div>
 <nav class="tabs" role="tablist">
@@ -7711,7 +7763,7 @@ document.getElementById(`${prefix}-lkMonthlyDuration`).textContent =
       kData: kData,
       evalMs: currentEvalMs,
       helpers: ddoHelpers
-    });
+    }).then(rows => initialiseDashaTimeline(rows));
   }
 
   openTab('overview');
