@@ -1709,7 +1709,7 @@ input:focus-visible { border-color: var(--saffron); }
 .chip-value { color: var(--saffron); font-size: inherit; font-weight: 700; }
 .chip.alert { background: var(--bad-soft); border-color: var(--bad); }
 
-/* Keep the Dasha header controls stable while giving both text fields room to render fully. */
+/* Stable, content-sized Dasha slots: enough room for the longest sequence and date range without excess whitespace. */
 .ja-dasha-timeline-chip {
   flex: 0 0 auto;
   flex-wrap: nowrap;
@@ -1720,18 +1720,18 @@ input:focus-visible { border-color: var(--saffron); }
 .ja-dasha-timeline-chip > strong[id$="-dashaChipValue"] {
   display: inline-flex;
   align-items: baseline;
-  flex: 0 0 190px;
-  width: 190px;
-  min-width: 190px;
+  flex: 0 0 160px;
+  width: 160px;
+  min-width: 160px;
   overflow: visible;
   white-space: nowrap;
 }
 
 .ja-dasha-timeline-chip > span[id$="-dashaRange"] {
   display: inline-block;
-  flex: 0 0 190px;
-  width: 190px;
-  min-width: 190px;
+  flex: 0 0 160px;
+  width: 160px;
+  min-width: 160px;
   overflow: visible;
   text-overflow: clip;
   white-space: nowrap;
