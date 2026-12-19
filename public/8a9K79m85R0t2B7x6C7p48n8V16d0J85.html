@@ -6912,13 +6912,13 @@ async function renderKundaliComponent(
 
   function initialiseDashaTimeline(rows) {
     if (!Array.isArray(rows) || !rows.length) return;
-    const select = targetEl.querySelector(\`#\${prefix}-dashaSelect\`);
+    const select = targetEl.querySelector(`#${prefix}-dashaSelect`);
     const trigger = select?.querySelector('.chart-dd-trigger');
     const menu = select?.querySelector('.chart-dd-menu');
-    const range = targetEl.querySelector(\`#\${prefix}-dashaRange\`);
-    const previous = targetEl.querySelector(\`#\${prefix}-dashaPrev\`);
-    const nowButton = targetEl.querySelector(\`#\${prefix}-dashaNow\`);
-    const next = targetEl.querySelector(\`#\${prefix}-dashaNext\`);
+    const range = targetEl.querySelector(`#${prefix}-dashaRange`);
+    const previous = targetEl.querySelector(`#${prefix}-dashaPrev`);
+    const nowButton = targetEl.querySelector(`#${prefix}-dashaNow`);
+    const next = targetEl.querySelector(`#${prefix}-dashaNext`);
     if (!select || !trigger || !menu || !range || !previous || !nowButton || !next) return;
 
     let state = select.__jaDashaState;
@@ -6972,7 +6972,7 @@ async function renderKundaliComponent(
     function render() {
       state.selectedIndex = Math.max(0, Math.min(state.rows.length - 1, state.selectedIndex));
       const row = state.rows[state.selectedIndex];
-      const chip = targetEl.querySelector(\`#\${prefix}-dashaChipValue\`);
+      const chip = targetEl.querySelector(`#${prefix}-dashaChipValue`);
       if (chip) {
         chip.innerHTML = dashaSequenceMarkup(row);
         chip.style.display = 'inline-flex';
