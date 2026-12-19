@@ -606,6 +606,10 @@ ui.loading.hidden = true;
     queued.forEach(options => mount(options));
   });
 
-  window.DetailedDashaOverview = { prepare, mount, getRunningSequence, invalidate };
+  function getRowIndex(rows, evalMs) {
+    return selectedRowIndex(Array.isArray(rows) ? rows : [], Number(evalMs));
+  }
+
+  window.DetailedDashaOverview = { prepare, mount, getRunningSequence, getRowIndex, invalidate };
 
 })();
