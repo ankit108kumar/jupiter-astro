@@ -7,9 +7,6 @@
   "use strict";
 
   const ROW_HEIGHT = 46;
-  const HEADER_HEIGHT = 42;
-  const VISIBLE_ROWS = 11;
-  const OVERSCAN = 3;
 
   const cacheByChart = new WeakMap();
   const activeInstances = new WeakMap();
@@ -311,7 +308,7 @@
   }
 
   
-function renderVirtual(instance, forceCentre) {
+function renderTimelineRows(instance, forceCentre) {
   const { rows, viewport, spacer, content, evalMs } = instance;
   const total = rows.length;
 
@@ -456,7 +453,7 @@ function renderVirtual(instance, forceCentre) {
       const evaluationChanged = previous.evalMs !== evalMs;
       previous.evalMs = evalMs;
       previous.options = options;
-      if (previous.rows && evaluationChanged) renderVirtual(previous, true);
+      if (previous.rows && evaluationChanged) renderTimelineRows(previous, true);
       return;
     }
     if (previous) disposeInstance(previous);
@@ -533,7 +530,7 @@ ui.table.hidden = false;
 
 await nextPaint();
 
-renderVirtual(instance, true);
+renderTimelineRows(instance, true);
 
 // Hide processing only after the default view is ready.
 ui.loading.hidden = true;
