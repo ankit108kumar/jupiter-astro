@@ -268,7 +268,12 @@
   function renderRecords(){
     if(!panel)return;
     const host=panel.querySelector(".sr-list"), list=filtered();
-    if(!list.length){host.innerHTML=(txt(panel.querySelector(".sr-search").value)||activeTags.size)?'<div class="sr-status">No records match this search or tag filter.</div>':'<div class="sr-status">Recently opened charts will appear here.</div>';return;}
+    if(!list.length){
+      const hasFilter=!!(txt(panel.querySelector(".sr-search").value)||activeTags.size);
+      const emptyMessage=hasFilter?"No records match this search or tag filter.":(authenticated()?"Recently opened charts will appear here.":"No shared records are available yet.");
+      host.innerHTML='<div class="sr-status">'+esc(emptyMessage)+'</div>';
+      return;
+    }}
     host.innerHTML=list.map((r,i)=>{
       const id=txt(r.id)||"record-"+i, isOpen=expanded===id;
       const firstWords=tagsOf(r).map(tag=>txt(tag).split(/\\s+/)[0]).filter(Boolean);
