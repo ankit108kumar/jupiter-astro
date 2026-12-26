@@ -283,4 +283,4 @@ module.exports = async function handler(req, res) {
   }
 };
 
-module.exports._test = { normalizeRecord, normalizeWriteInput, getOptionalActor, readOwnerField, getClientIp, assertUpdatePermission };
+module.exports._test = { normalizeRecord, normalizeWriteInput, getOptionalActor, readOwnerField, getClientIp, assertUpdatePermission, handlePost };
