@@ -257,7 +257,7 @@ Before release, verify at minimum:
 - Test the complete browser → API → Apps Script → Google Sheet → API → browser flow.
 - Verify production only after a staged rollout; a successful build alone does not prove the data-access policy works.
 
-The current `package.json` exposes `dev`, `build`, `start` and `lint`; no dedicated test script was observed in that file. Check the latest repository before relying on this statement.
+`package.json` exposes `dev`, `build`, `start` and `lint`; no dedicated `test` script was observed. However, the repository does contain a Playwright live-regression spec and GitHub Actions workflow. The workflow installs Playwright at runtime and is not wired to `npm test`.
 
 ## 11. Scope-control rules
 
@@ -294,3 +294,281 @@ The repository is larger than this focused audit. This is an architecture and ch
 ## 13. Change record
 
 - **26 Dec 2026:** Initial stability framework created after read-only inspection of the main workspace, saved-record panel, Firebase/account/allowlist modules, saved-record API and server-auth helper. No application source code was modified.
+
+
+## 14. Additional application surfaces and API ownership
+
+**Scope note:** The Next.js App Router pages under `app/` are intentionally excluded from this stability inventory, as requested. Do not treat the existence of those routes as evidence that their behaviour was audited. The static research workspace, its browser modules, the `api/` serverless functions, and their external integrations remain in scope.
+
+### 14.1 API route inventory
+
+The following serverless routes were present in `api/` on the reviewed `main` tree:
+
+| Route | Method / access observed in source | Responsibility and guardrails |
+|---|---|---|
+| `api/saved-records.js` | Existing authenticated GET; see Sections 5–10 | Saved Kundali record retrieval. Ownership-aware GET/POST remains a proposed design, not implemented. |
+| `api/geocode.js` | Inspect latest source before changing | Geocoding/place lookup used by the workspace. Preserve its request/response contract and provider-key boundary. |
+| `api/dasha-overview.js` | POST only; `verifyFirebaseSession`; no-store/private; Vary Authorization | Builds the detailed Vimshottari MD–AD–PD timeline from supplied Mahadasha rows and D1/D9 placement/lordship maps. Validates 1–10 MD rows, year length 360–370 days, allowed lords, positive period lengths up to 20 years, and placement strings up to 120 characters. Generates nine ADs per MD and nine PDs per AD, sequence numbers referenced to the first MD, then sorts rows by start timestamp. This is authenticated-session access, not the allowlist-enforcing `verifyFirebaseUser` policy. |
+| `api/gemini.js` | POST only; `verifyFirebaseSession`; requires `GEMINI_API_KEY` | Jupiter AI proxy. Performs keyword-based astrology relevance classification, records request/unknown-question counts through `lib/gemini-usage`, caps message length at 10,000 characters and serialized page context at 50,000 characters, and calls the configured Gemini model (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`). Preserve response fields `success`, `answer`, `model`, `unknownCount`, and `requestCount` as applicable. Review rate/abuse controls and prompt/context handling before changing this endpoint. |
+| `api/knowledge.js` | GET for `catalog`, `read`, `history`; POST for `save`, `restore`; requires Knowledge Studio admin | Private CMS API backed by GitHub Contents API. Always no-store and Vary Authorization. See Section 16. |
+| `api/drive.js` | GET only; `verifyFirebaseSession`; actions `list`, `download`, `status`, `convert-docx` | Authenticated, read-only Google Drive Library access and DOCX conversion. See Section 15. |
+| `api/timezone.js` | GET only; source does not invoke Firebase authentication | Calls Google Time Zone API using `GOOGLE_MAPS_API_KEY` and supplied latitude, longitude and timestamp. Treat as a public-key-protected provider proxy: validate inputs, preserve provider-key secrecy, inspect quota/abuse exposure, and preserve timezone response semantics. |
+| `api/dropbox.js` | **Not present in the reviewed recursive `main` tree** | The Dropbox browser connector and setup guide expect `/api/dropbox`. This is a verified source/tree discrepancy, not proof of production failure. Before relying on Dropbox, locate the actual deployed handler or restore/document the missing route. Do not invent an implementation or assume the endpoint exists because the guide describes it. |
+
+**Authentication distinction is intentional and must remain explicit:**
+
+- `verifyFirebaseSession` checks for a valid Firebase session and is used by Drive, Dasha Overview and Gemini. It does not enforce the verified-email + allowlist policy.
+- `verifyFirebaseUser` can enforce verified email and allowlisting; Saved Records uses the allowlist-enforcing path, while Knowledge Studio calls it with `requireAuthorizedEmail: false` and then applies its own explicit CMS-admin email allowlist.
+- The timezone route currently has no Firebase session check.
+- Never silently replace one policy with another. For each API change, document the exact required identity, authorization rule, method, input validation, output schema, cache headers, upstream service and error mapping.
+
+### 14.2 Shared server libraries and dependencies
+
+- `lib/server-auth.js`: Firebase ID-token/session verification and allowlist integration. It is a security boundary; read it before changing any protected API.
+- `lib/gemini-usage.js`: server-side Gemini usage and unknown-question counters; inspect its persistence and failure behaviour before changing Gemini request flow.
+- `lib/knowledge-cms.js`: CMS admin policy, dataset allowlist, GitHub configuration, GitHub REST wrapper and revision-aware file read/write. Details in Section 16.
+- `api/drive.js` contains the Google service-account token cache, Drive API calls, folder-boundary validation, shortcut handling, native Google Workspace export mapping, file streaming and Gotenberg conversion proxy. Keep these boundaries together when changing Drive preview behaviour.
+
+For every shared library, record its direct importers and callers before editing. A helper's behaviour may affect more than one route.
+
+## 15. Library subsystem: Google Drive, Dropbox, previews and converter
+
+### 15.1 Library window and provider orchestration
+
+The Library is not a single script. Its observed browser modules include:
+
+- `public/window/library-window.js`: creates and manages the Library window, sidebar/provider selection, selected-file handoff, login prompt, Firebase auth readiness, open/close/minimize/maximize, drag/fullscreen behaviour, and Dropbox OAuth-return handling.
+- `public/window/library-drive.js`: Google Drive folder navigation, pagination, search/filter/sort, row selection, refresh, retry and IndexedDB cache interaction.
+- `public/window/library-dropbox.js`: Dropbox provider UI, OAuth connect, status, folder listing, pagination, selection, preview handoff and disconnect.
+- `public/window/library-preview.js`: shared file preview and search engine for PDF, DOCX, spreadsheet, PowerPoint, images, text and remote/open-in-provider files.
+- Matching stylesheets: `library-window.css`, `library-drive.css`, `library-preview.css`.
+- `library-app.html`, `library-app-sw.js`, and `library-app.webmanifest` form a separate Library-app/PWA surface. Their install/cache behaviour has not been runtime-audited here.
+
+**Change guardrails:** Preserve the provider interface and selected-file descriptor contract between the provider modules and `JupiterReferenceLibrary`. A change to the previewer can affect both Drive and Dropbox. Check both providers and all supported file types before release.
+
+### 15.2 Google Drive
+
+Observed server-side rules in `api/drive.js`:
+
+- Requires an authenticated Firebase session and a Google service account configured with Drive read-only scope.
+- The configured root folder ID is a server-side boundary. Folder and file access is checked by walking parent folders, with a maximum traversal depth of 30 and cycle detection.
+- Listing supports shared drives, returns pages of up to 100 files and validates folder IDs/page tokens.
+- Downloads validate file IDs and enforce the configured Library root. Shortcuts are resolved and their targets are independently checked against the same root.
+- Native Google Docs, Sheets and Slides are exported to DOCX, XLSX and PPTX; Google Drawings export to PDF. Other files are streamed from Drive.
+- Files with download disabled are rejected. Native Workspace export size failures are mapped to a user-facing 413 response.
+- Responses use private/no-store and content-type protections. Binary downloads are streamed rather than buffered.
+- Service-account access token is cached in memory with a refresh margin and in-flight token request deduplication.
+- The optional DOCX-to-PDF route downloads the source from the allowed Library folder, limits source DOCX size to 50 MB, calls the private HTTPS Gotenberg service with Basic Auth and a 240-second timeout, then streams PDF output.
+
+Browser-side `library-drive.js` uses IndexedDB for folder-list and opened-file caches with a documented seven-day TTL. It supports cached-first display, background refresh, abortable requests, request serials to reject stale responses, folder breadcrumbs, paging, filters and sorting. The cache is local convenience only; it must never bypass the server's root-folder checks or Firebase session.
+
+**Drive regression checks:** authenticated and expired sessions; root folder and nested folders; outside-root folder/file rejection; shortcuts whose target is inside/outside the root; shared-drive files; pagination; native Google Workspace exports; no-download permission; large export; stream interruption; missing/invalid service-account credentials; account switching; cache clear/expiry; and preview handoff.
+
+### 15.3 Dropbox — source inconsistency requiring resolution
+
+The browser module calls `/api/dropbox` with actions including `connect`, `status`, `list` and `disconnect`, sends a Firebase bearer token, expects an authorization URL and paginated entries/cursor, and describes itself as read-only. The setup guide specifies an OAuth authorization-code flow with offline refresh access, per-Firebase-user encrypted refresh tokens in Firestore, AES-256-GCM encryption, and read-only Dropbox scopes (`files.metadata.read`, `files.content.read`).
+
+However, the recursive `main` tree inspected for this update contains no `api/dropbox.js` or other Dropbox API route under `api/`. The setup guide's registered redirect URI is `https://jupiterastrology108.com/api/dropbox`. This mismatch must be treated as **needs investigation**:
+
+1. Identify whether a route exists outside the checked-in `api/` tree, in a deployment rewrite, or in the live Vercel deployment.
+2. If no handler exists, the connector is incomplete in this branch even though browser UI and setup documentation exist.
+3. Verify Firestore token document ownership, encryption key lifecycle, OAuth state validation, CSRF/replay protection, token refresh/revocation, and disconnect deletion semantics before enabling it.
+4. Confirm the backend enforces read-only scopes and never returns refresh tokens or app secrets to the browser.
+5. Verify the exact OAuth callback host and redirect URI against production configuration.
+
+Do not mark Dropbox as operational until the actual backend and live OAuth callback have been inspected and tested.
+
+### 15.4 Preview engine
+
+`library-preview.js` is a large shared rendering subsystem. Its observed responsibilities include:
+
+- Dynamic loading of preview libraries and format detection.
+- Search/highlight across DOM text, PDF pages, spreadsheet cells and PowerPoint slide text.
+- PDF rendering, page layout, zoom, scroll modes, page navigation and cleanup/cancellation.
+- DOCX HTML rendering with `docx-preview`, DOCX font extraction and fallback handling, optional Windows local-font access, and DOCX-to-PDF conversion.
+- Spreadsheet, PowerPoint, image, text and media rendering.
+- SVG sanitization and preview error handling.
+
+Treat it as high-regression-risk. Do not perform broad refactors or change third-party library loading, PDF page lifecycle, document font handling or preview cache keys as collateral work. Regression matrix must include representative file fixtures for each supported format, long documents, search navigation, zoom, close/reopen, rapid file switching, failed render and cleanup.
+
+### 15.5 DOCX converter service
+
+The converter is a separate Docker/Gotenberg 9 service, not a Vercel-installed LibreOffice binary:
+
+- Build files: `ops/docx-converter/Dockerfile`, `compose.yaml`, `.env.example`, and optional private `fonts/` build input.
+- Compose enables Gotenberg Basic Authentication, uses 240-second API timeout, 45-second startup timeouts, LibreOffice restart after 10 jobs, and exposes port 3000. The deployment host/reverse proxy must provide HTTPS and must not expose an unauthenticated service.
+- Dockerfile adds redistributable fonts for Office-compatible typography, common Latin families, Unicode/specialist scripts and Indian scripts. The optional custom font directory is for fonts that the operator is licensed to install; proprietary font binaries must not be committed.
+- Public setup guides: `public/window/docs/DOCX-CONVERTER-SETUP.md` and `DOCX-CONVERTER-LICENSED-FONTS.md`.
+- Vercel secrets: `DOCX_PDF_CONVERTER_URL`, `DOCX_PDF_CONVERTER_USERNAME`, `DOCX_PDF_CONVERTER_PASSWORD`. Converter-host variables: `GOTENBERG_USERNAME`, `GOTENBERG_PASSWORD`.
+- DOCX→HTML is browser-side; DOCX→PDF is server-proxied through Drive API and Gotenberg. These are separate paths with different font fidelity and failure modes.
+- Converted PDF cache is in browser IndexedDB for seven days, keyed by Drive file ID and modification time.
+
+Do not add font binaries to the repository without redistribution rights. Do not put converter credentials in public files. Before upgrading Gotenberg/LibreOffice or font packages, test Indic scripts, embedded images/tables, page breaks, headers/footers, complex documents, and PDF output size/time.
+
+## 16. Knowledge Studio / reference-data CMS
+
+### Components and data ownership
+
+- UI: `public/knowledge-studio.html`, `public/knowledge-studio.js`, `public/knowledge-studio.css`.
+- API: `api/knowledge.js`.
+- Shared server logic: `lib/knowledge-cms.js`.
+- Setup: `ops/KNOWLEDGE-STUDIO-SETUP.md`.
+- The page is a static HTML/CSS/JS page in `public/`; it does not require a separate frontend application.
+- The browser script contains an admin email set to decide whether to expose the UI. This is presentation gating only. The API independently verifies a Firebase token and applies its own server-side CMS admin allowlist. The two allowlists must be kept synchronized; the browser list is not a security boundary.
+- Server-side `requireKnowledgeAdmin` uses `verifyFirebaseUser(req, { requireAuthorizedEmail: false })`, then checks the normalized email against `CMS_ADMINS`. This is a distinct admin policy from the ordinary application email allowlist.
+
+### Dataset catalog
+
+The current catalog in `lib/knowledge-cms.js` includes 16 JSON reference datasets plus one Markdown reference file (17 catalog entries total), covering transit results, divisional chart descriptions, house significations, Lal Kitab rules/remedies/Varshphal, Moon Nakshatra transit matrix, Nakshatra deity stories, Panchang reference, planetary signification references, and transit interpretation datasets.
+
+The catalog intentionally excludes `public/data/Planetary Transit correction v4.json` and the geographic database. Do not add these large/special-purpose datasets to CMS without reviewing their consumers, size, generation/update process and deployment implications.
+
+### API contract and safeguards
+
+- `catalog`: GET; returns the configured branch and public metadata for the fixed dataset allowlist.
+- `read`: GET; reads one allowlisted dataset from GitHub and returns content, blob SHA, HTML URL and branch.
+- `history`: GET; fetches up to 30 commits for that dataset path and formats revision metadata.
+- `save`: POST; accepts dataset ID, content, SHA and optional message; content must be a string and no larger than 450 KB. JSON must parse, retain root array/object type, preserve every existing field and nested data type, and cannot remove existing keys. The current blob SHA is rechecked to prevent overwriting a newer revision.
+- `restore`: POST; reads a selected historical commit and writes that content as a **new** commit based on the current file SHA. It does not rewrite Git history.
+- API responses are no-store, vary by Authorization and include nosniff protection. GitHub Contents API uses `GITHUB_TOKEN` (or `GH_TOKEN`), with optional `GITHUB_REPOSITORY` and `GITHUB_BRANCH` overrides.
+- Each save/restore produces a GitHub commit attributed by the server-side CMS logic; commit message includes the editor email.
+
+### CMS change guardrails
+
+- Never expose the GitHub token to browser code.
+- Do not weaken the server-side CMS admin check because the UI link is hidden.
+- Keep the dataset catalog allowlisted; never accept arbitrary repository paths from the browser.
+- Preserve blob-SHA optimistic concurrency and the existing JSON schema/type validation.
+- Restore must remain a new commit, not a force-push or history rewrite.
+- Test catalog/read/history/save/restore for both JSON and Markdown, stale SHA conflict, malformed JSON, root-type mismatch, removed key, changed value type, payload over 450 KB, unauthorized user, GitHub token missing/expired and branch override.
+- Confirm the Vercel branch configuration before editing: default is `GITHUB_BRANCH`, then `VERCEL_GIT_COMMIT_REF`, then `main`. A CMS edit may target a deployment branch rather than main.
+
+## 17. Reference data, ephemeris and calculation assets
+
+### Public data inventory
+
+The inspected `public/data/` directory includes at least these named data assets:
+
+- `Planetary Transit correction v4.json` — critical correction reference explicitly checked by the live Playwright regression. The workspace's hybrid longitude calculation depends on it.
+- `bav-transit-results.json`, `transit-over-natal-planet-results.json`, `transit-planet-house-results.json`, `moon_nakshatra_transit_matrix.json` — transit interpretation/result datasets.
+- `divisional-chart-descriptions.json`, `house-significations.json`, `planet-signification-reference.json`, `planet-significations.json` — chart/planet reference datasets.
+- Lal Kitab datasets: `lal-kitab-fundamental-rules.json`, `lal-kitab-planet-in-house-varshphal.json`, `lal-kitab-planetary-significations.json`, `lal-kitab-remedies-planet-in-houses.json`, `lal-kitab-varshphal-house-sign-activation.json`, `lal-kitab-varshphal-planet-in-houses.json`, and `lal-kitab-remedies-planet-in-houses.md`.
+- `nakshatra-deity-stories.json` and `panchang-reference.json`.
+
+The CMS catalog is not the full public data inventory. It excludes the transit correction JSON and geographic database by design. Before changing any data file, trace its fetch/import consumers and preserve its key names, record shapes, units, indexing and fallback behaviour.
+
+### Swiss Ephemeris data
+
+`public/ephe/` contains `semo_18.se1`, `sepl_18.se1`, and a minimal README identifying them as Swiss Ephemeris planetary data files. The exact licensing/redistribution terms, provenance, version coverage and runtime consumer were **not established by this source audit**. Do not redistribute, replace, delete or upgrade these binaries until their license, source, version and loading code are verified. Do not assume the presence of these files proves that the application currently loads them.
+
+### Other calculation modules to map before editing
+
+- `public/detailed-dasha-overview.js` and `public/css/detailed-dasha-overview.css`, together with `api/dasha-overview.js`.
+- `public/panchang-details.js` and `public/css/panchang-details.css`.
+- `public/planetary-reference-transit-adapter.js` and `public/window/transit-timeline.js` / CSS.
+- `public/font-scale.js` and `public/quill-fonts.js` (typography/editor support).
+- The main workspace and its chart/calculation modules, which consume data and expose globals/events.
+
+This is a verified file inventory, not a completed numerical audit of the astronomy/astrology algorithms. For a calculation change, document the exact formula, time scale, ayanamsa/reference settings, coordinate conventions, units, rounding, data source/version and test vectors. A UI-only regression check does not establish calculation accuracy.
+
+## 18. Live regression and CI
+
+### Existing Playwright check
+
+The repository has `.github/workflows/live-regression.yml` and `tests/live-regression.spec.js`, even though `package.json` has no `test` script.
+
+Observed workflow:
+
+- Triggers manually through `workflow_dispatch`.
+- Also triggers on pushes to branch `qa/live-playwright-regression`; this is not a general push-to-main trigger.
+- Runs on Ubuntu with Node 22, installs `@playwright/test` and Chromium during the job, and has a 20-minute job timeout.
+- Uses `JUPITERASTRO_URL` set to the production static workspace URL at `www.jupiterastrology108.com`.
+- Runs `npx playwright test tests/live-regression.spec.js --reporter=list`.
+- Uploads browser evidence from `test-results/` even when the test fails.
+
+The test checks the live document returns HTTP 200, title matches the Kundali Research Tool, main form and DOB/TOB/POB controls exist, the planetary transit correction JSON is reachable and parses as an object, and it captures browser page errors and non-analytics failed requests after deferred initialization.
+
+**Coverage limitations:** This is a single live smoke/regression test, not a comprehensive unit or integration suite. It does not currently establish saved-record ownership, login/allowlist behaviour, Dasha numerical correctness, Gemini usage limits, Knowledge Studio writes, Drive folder security, Dropbox OAuth, DOCX conversion, all data files, mobile layouts or all calculation outputs. Do not report those as tested by this workflow.
+
+### Required future test layers
+
+1. Keep the live smoke test as a deployment availability check.
+2. Add isolated tests for pure calculation/validation helpers where practical.
+3. Add API tests for authentication policy, method handling, input validation, no-store headers, provider errors and response contracts.
+4. Add browser tests for critical workspace workflows and feature interactions.
+5. Add data integrity checks for JSON shape, expected record counts/keys and correction-data reconstruction if that process is used.
+6. Keep test credentials/secrets out of artifacts and logs. Redact tokens, OAuth codes, user data and private file names.
+7. Run targeted checks and the live regression after changes to the relevant modules; state explicitly what was and was not tested.
+
+## 19. Environment variables and external services
+
+The following names were observed in source or setup documentation. This is an inventory of names, not confirmation that each variable is configured in every Vercel environment. Never record actual values in this document.
+
+| Variable | Consumer / purpose |
+|---|---|
+| `GOOGLE_DRIVE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_DRIVE_SERVICE_ACCOUNT_PRIVATE_KEY` | `api/drive.js` Google Drive read-only service account |
+| `DOCX_PDF_CONVERTER_URL`, `DOCX_PDF_CONVERTER_USERNAME`, `DOCX_PDF_CONVERTER_PASSWORD` | `api/drive.js` private Gotenberg endpoint credentials |
+| `GOTENBERG_USERNAME`, `GOTENBERG_PASSWORD` | Converter host Basic Auth |
+| `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_REPOSITORY`, `GITHUB_BRANCH` | Knowledge Studio GitHub API integration |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Jupiter AI Gemini proxy |
+| `GOOGLE_MAPS_API_KEY` | Geocoding/timezone provider calls; verify exact consumer restrictions before rotating |
+| `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `DROPBOX_REDIRECT_URI`, `DROPBOX_STATE_SECRET`, `DROPBOX_TOKEN_ENCRYPTION_KEY`, `GOOGLE_CLOUD_PROJECT` | Named by Dropbox setup guide, but backend route was not found in the reviewed tree; configuration does not prove a working integration |
+
+Other external systems observed include Firebase Authentication, Google Apps Script, Google Sheets, Google Drive API, Google Time Zone API, Google Maps/geocoding API, Gemini API, GitHub Contents API, Dropbox OAuth/Firestore (as described by setup documentation), Vercel and GitHub Actions, plus the separately hosted Gotenberg/LibreOffice converter.
+
+**Operational guardrails:**
+
+- Keep secrets only in the relevant server-side environment or provider secret store.
+- Check production, preview and development environment scope before relying on a variable.
+- Document which external account/project owns each resource and who can rotate it, without recording secret values.
+- Before rotating credentials, plan overlap/rollout and verify the integration after redeploy.
+- Provider quotas, OAuth app mode/approval, Firebase rules, Apps Script deployment version, GitHub token scope and Drive folder sharing are operational dependencies, not source-code-only concerns.
+- A successful local build does not verify any of these remote dependencies.
+
+## 20. Documentation status and maintenance register
+
+Use these status labels in future updates:
+
+- **Verified in source:** directly confirmed in the named repository file/tree.
+- **Verified by test:** directly exercised by a named test and result.
+- **Needs runtime verification:** source/setup exists but live deployment, credentials, provider configuration or end-to-end behaviour was not checked.
+- **Discrepancy:** source files contradict each other or a referenced route/resource is absent.
+- **Proposed / not implemented:** design intent only; never present it as current behaviour.
+
+### Current audit status — 26 Dec 2026
+
+| Area | Status |
+|---|---|
+| Main static workspace and saved-record/auth baseline | Source inspected; live behaviour reported stable by owner, not freshly runtime-tested in this audit |
+| Dasha Overview API | Source inspected; numerical correctness and browser/API end-to-end behaviour need tests |
+| Gemini API | Source inspected; provider configuration, quota/rate controls and end-to-end behaviour need runtime verification |
+| Timezone API | Source inspected; public exposure/quota policy and provider configuration need verification |
+| Google Drive Library | Main API and browser modules inspected; production service-account access and representative file tests need runtime verification |
+| Dropbox Library | Browser module/setup inspected; API handler absent from reviewed `main` tree — discrepancy; live deployment route needs investigation |
+| Preview engine | Source responsibilities inventoried; format-by-format rendering regression not run |
+| DOCX converter | Docker/config/setup inspected; actual host deployment, credentials and output fidelity not verified |
+| Knowledge Studio | API, shared library, UI and setup inspected; production GitHub token/branch and save/restore flows not exercised |
+| Public reference data | File inventory inspected; not every consumer/schema/data record audited |
+| Swiss Ephemeris files | Presence verified; licensing, provenance, runtime loading and version not verified |
+| Playwright CI | Workflow/spec source inspected; workflow not executed as part of this documentation update |
+| Next.js App Router routes | Explicitly out of scope for this version of the stability inventory |
+
+### Maintenance rule
+
+At every material documentation update, record:
+
+1. Audit date and exact `main` commit SHA.
+2. Documentation branch and resulting documentation commit SHA.
+3. Files/modules newly inspected and files not inspected.
+4. New or resolved discrepancies.
+5. Test commands/workflows actually run and their results.
+6. Runtime checks still outstanding.
+7. Whether the change is source-verified, test-verified, needs runtime verification, or remains proposed.
+
+Do not call this document an exhaustive audit unless every repository subsystem and its runtime dependencies have actually been traced. Update this file when architecture, routes, auth policies, storage, provider configuration, data formats, tests or deployment procedures change.
+
+---
+
+## 21. Expanded audit change record
+
+- **26 Dec 2026:** Expanded the original stability framework with API route contracts, auth-policy distinctions, Library/Drive/Dropbox/preview architecture, DOCX converter operations, Knowledge Studio, reference data/ephemeris, Playwright CI, environment-variable inventory, audit statuses and maintenance rules. Next.js App Router routes intentionally excluded. Documentation-only change; no application source or production service changed.
