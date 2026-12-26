@@ -59,3 +59,54 @@ test("Saved Records uses the shared Knowledge Studio administrator list", () => 
   assert.equal(isAdminEmail("consult@jupiterastrology108.com"), true);
   assert.equal(isAdminEmail("alice@example.com"), false);
 });
+
+
+const savedRecordsApi = require("../api/saved-records");
+const {
+  normalizeRecord: normalizeApiRecord,
+  normalizeWriteInput: normalizeApiWriteInput
+} = savedRecordsApi._test;
+
+test("API record normalization preserves owner and calculates update permission", () => {
+  const own = normalizeApiRecord({
+    id: "26012026123456",
+    name: "Test chart",
+    dob: "01-Jan-2000",
+    owner: " Alice@Example.com "
+  }, alice);
+  assert.equal(own.id, "26012026123456");
+  assert.equal(own.owner, "alice@example.com");
+  assert.equal(own.canUpdate, true);
+
+  const shared = normalizeApiRecord({ id: "shared-1", name: "Shared chart" }, alice);
+  assert.equal(shared.owner, "ALL");
+  assert.equal(shared.canUpdate, false);
+});
+
+test("API write normalization accepts only supported record fields", () => {
+  const result = normalizeApiWriteInput({
+    action: "save",
+    name: "Test chart",
+    dob: "01-Jan-2000",
+    owner: "victim@example.com",
+    email: "victim@example.com",
+    isAdmin: true
+  });
+  assert.equal(result.action, "save");
+  assert.equal(result.record.name, "Test chart");
+  assert.equal(Object.hasOwn(result.record, "owner"), false);
+  assert.equal(Object.hasOwn(result.record, "email"), false);
+  assert.equal(Object.hasOwn(result.record, "isAdmin"), false);
+});
+
+test("API write normalization requires an ID for updates and a name for every save", () => {
+  assert.throws(() => normalizeApiWriteInput({ action: "update", name: "Test" }), {
+    message: "A saved record ID is required for updates."
+  });
+  assert.throws(() => normalizeApiWriteInput({ action: "save" }), {
+    message: "A name is required to save a Kundali record."
+  });
+  assert.throws(() => normalizeApiWriteInput({ action: "delete", name: "Test" }), {
+    message: "Unsupported Saved Records action."
+  });
+});
