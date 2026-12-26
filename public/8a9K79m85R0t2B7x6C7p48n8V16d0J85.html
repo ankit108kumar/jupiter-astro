@@ -7923,7 +7923,6 @@ function formatForForm(dobString) {
 
 // Identity-scoped cache: public shared records and each Firebase UID stay separate.
 const LEGACY_PROFILES_STORAGE_KEY = 'ja_saved_profiles_cache';
-const PROFILES_STORAGE_KEY = 'ja_saved_profiles_cache';
 let savedProfilesCache = null;
 let savedProfilesCacheIdentity = '';
 let savedProfilesRequestSeq = 0;
@@ -8010,7 +8009,6 @@ async function fetchSavedProfiles(forceRefresh = false) {
   try {
     const data = await savedRecordsApiRequest('GET');
     if (requestSeq !== savedProfilesRequestSeq || identity !== getSavedRecordsIdentity()) return [];
-    if (typeof data.unknownCount === 'number') unknownQuestionCount = data.unknownCount;
     const records = Array.isArray(data.records) ? data.records : [];
     savedProfilesCache = records;
     savedProfilesCacheIdentity = identity;
