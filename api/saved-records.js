@@ -195,6 +195,21 @@ async function handleGet(req, res, actor) {
   return res.status(200).json({ success: true, records, count: records.length });
 }
 
+function assertUpdatePermission(listing, recordId, actor) {
+  if (!listing || !Array.isArray(listing.records)) {
+    const error = new Error("Saved Records service returned an unexpected ownership listing.");
+    error.statusCode = 502;
+    throw error;
+  }
+  const existing = listing.records.map(row => normalizeRecord(row, actor)).find(row => row.id === recordId);
+  if (!existing || !canUpdateSavedRecord(existing.owner, actor)) {
+    const error = new Error("You are not permitted to update this saved record.");
+    error.statusCode = 403;
+    throw error;
+  }
+  return existing;
+}
+
 async function handlePost(req, res, actor) {
   let body;
   try {
@@ -226,17 +241,7 @@ async function handlePost(req, res, actor) {
       actor,
       ip: "",
     });
-    if (!Array.isArray(listing.records)) {
-      const error = new Error("Saved Records service returned an unexpected ownership listing.");
-      error.statusCode = 502;
-      throw error;
-    }
-    const existing = listing.records.map(row => normalizeRecord(row, actor)).find(row => row.id === record.id);
-    if (!existing || !canUpdateSavedRecord(existing.owner, actor)) {
-      const error = new Error("You are not permitted to update this saved record.");
-      error.statusCode = 403;
-      throw error;
-    }
+    assertUpdatePermission(listing, record.id, actor);
   }
   const result = await callAppsScript({
     operation: action,
@@ -278,4 +283,4 @@ module.exports = async function handler(req, res) {
   }
 };
 
-module.exports._test = { normalizeRecord, normalizeWriteInput, getOptionalActor, readOwnerField, getClientIp };
+module.exports._test = { normalizeRecord, normalizeWriteInput, getOptionalActor, readOwnerField, getClientIp, assertUpdatePermission };
