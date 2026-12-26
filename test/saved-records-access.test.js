@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { isAdminEmail } = require("../lib/admin-access");
 const {
   normalizeOwner,
   isSharedOwner,
@@ -49,4 +50,12 @@ test("new admin records are shared; regular users' records are private", () => {
   assert.equal(newSavedRecordOwner(admin), "ALL");
   assert.equal(newSavedRecordOwner(alice), "alice@example.com");
   assert.equal(newSavedRecordOwner(anonymous), "ALL");
+});
+
+test("Saved Records uses the shared Knowledge Studio administrator list", () => {
+  assert.equal(isAdminEmail("ankitraj.kumar64@gmail.com"), true);
+  assert.equal(isAdminEmail("rosstriebbiani@gmail.com"), true);
+  assert.equal(isAdminEmail("ankit.onlinemeetings@gmail.com"), true);
+  assert.equal(isAdminEmail("consult@jupiterastrology108.com"), true);
+  assert.equal(isAdminEmail("alice@example.com"), false);
 });
