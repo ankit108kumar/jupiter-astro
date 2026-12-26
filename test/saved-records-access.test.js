@@ -64,7 +64,9 @@ test("Saved Records uses the shared Knowledge Studio administrator list", () => 
 const savedRecordsApi = require("../api/saved-records");
 const {
   normalizeRecord: normalizeApiRecord,
-  normalizeWriteInput: normalizeApiWriteInput
+  normalizeWriteInput: normalizeApiWriteInput,
+  assertUpdatePermission,
+  getClientIp
 } = savedRecordsApi._test;
 
 test("API record normalization preserves owner and calculates update permission", () => {
@@ -78,9 +80,12 @@ test("API record normalization preserves owner and calculates update permission"
   assert.equal(own.owner, "alice@example.com");
   assert.equal(own.canUpdate, true);
 
-  const shared = normalizeApiRecord({ id: "shared-1", name: "Shared chart" }, alice);
+  const shared = normalizeApiRecord({ id: "shared-1", name: "Shared chart", owner: "" }, alice);
   assert.equal(shared.owner, "ALL");
   assert.equal(shared.canUpdate, false);
+  assert.throws(() => normalizeApiRecord({ id: "private-unknown", name: "Private chart" }, alice), {
+    message: "Saved Records service omitted the ownership field; refusing to expose this record."
+  });
 });
 
 test("API write normalization accepts only supported record fields", () => {
@@ -109,4 +114,55 @@ test("API write normalization requires an ID for updates and a name for every sa
   assert.throws(() => normalizeApiWriteInput({ action: "delete", name: "Test" }), {
     message: "Unsupported Saved Records action."
   });
+});
+
+
+test("API rejects over-length input instead of silently truncating it", () => {
+  assert.throws(() => normalizeApiWriteInput({ action: "save", name: "x".repeat(251) }), {
+    message: "Name exceeds the maximum length of 250 characters."
+  });
+  assert.throws(() => normalizeApiWriteInput({ action: "save", name: "Test", desc: "x".repeat(50001) }), {
+    message: "Description exceeds the maximum length of 50000 characters."
+  });
+});
+
+test("API enforces ownership before forwarding an update", () => {
+  const listing = { records: [
+    { id: "alice-1", name: "Alice private", owner: "alice@example.com" },
+    { id: "shared-1", name: "Shared", owner: "ALL" },
+    { id: "bob-1", name: "Bob private", owner: "bob@example.com" }
+  ] };
+  assert.equal(assertUpdatePermission(listing, "alice-1", alice).id, "alice-1");
+  assert.throws(() => assertUpdatePermission(listing, "shared-1", alice), {
+    message: "You are not permitted to update this saved record."
+  });
+  assert.throws(() => assertUpdatePermission(listing, "bob-1", alice), {
+    message: "You are not permitted to update this saved record."
+  });
+  assert.throws(() => assertUpdatePermission(listing, "missing", alice), {
+    message: "You are not permitted to update this saved record."
+  });
+  assert.equal(assertUpdatePermission(listing, "bob-1", admin).id, "bob-1");
+});
+
+test("anonymous IP metadata uses only the trusted x-real-ip header", () => {
+  assert.equal(getClientIp({ headers: { "x-forwarded-for": "203.0.113.9", "x-real-ip": "198.51.100.4" } }), "198.51.100.4");
+  assert.equal(getClientIp({ headers: { "x-forwarded-for": "203.0.113.9" } }), "");
+});
+
+test("proxy remains disabled unless the Apps Script handler is explicitly enabled", async () => {
+  const handler = savedRecordsApi;
+  const previous = process.env.SAVED_RECORDS_PROXY_ENABLED;
+  delete process.env.SAVED_RECORDS_PROXY_ENABLED;
+  const headers = {};
+  const res = {
+    setHeader(name, value) { headers[name] = value; },
+    status(code) { this.statusCode = code; return this; },
+    json(value) { this.body = value; return this; }
+  };
+  await handler({ method: "GET", headers: {} }, res);
+  assert.equal(res.statusCode, 503);
+  assert.match(res.body.error, /integration is disabled/i);
+  if (previous === undefined) delete process.env.SAVED_RECORDS_PROXY_ENABLED;
+  else process.env.SAVED_RECORDS_PROXY_ENABLED = previous;
 });
