@@ -1,6 +1,6 @@
 "use strict";
 
-const { createHmac, randomUUID, timingSafeEqual } = require("node:crypto");
+const { createHmac, randomUUID } = require("node:crypto");
 const { verifyFirebaseUser } = require("../lib/server-auth");
 const { isAdminEmail, normalizeAdminEmail } = require("../lib/admin-access");
 const { canReadSavedRecord, canUpdateSavedRecord, normalizeOwner } = require("../lib/saved-records-access");
@@ -100,12 +100,6 @@ function getClientIp(req) {
   return (forwarded || String(req.headers && req.headers["x-real-ip"] || "")).slice(0, 80);
 }
 
-function constantTimeHexEqual(expected, actual) {
-  if (!/^[a-f0-9]{64}$/i.test(actual || "")) return false;
-  const left = Buffer.from(expected, "hex");
-  const right = Buffer.from(actual, "hex");
-  return left.length === right.length && timingSafeEqual(left, right);
-}
 
 async function callAppsScript(payload) {
   const secret = String(process.env.SAVED_RECORDS_HMAC_SECRET || "");
@@ -226,4 +220,4 @@ module.exports = async function handler(req, res) {
   }
 };
 
-module.exports._test = { normalizeRecord, normalizeWriteInput, getOptionalActor, constantTimeHexEqual };
+module.exports._test = { normalizeRecord, normalizeWriteInput, getOptionalActor };
