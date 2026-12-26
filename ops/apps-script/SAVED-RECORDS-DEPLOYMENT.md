@@ -83,3 +83,39 @@ After reviewing the currently deployed source against the user-supplied source s
 ## Explicit exclusions
 
 No separate Apps Script source file, no replacement of the live API, no Google Sheet schema changes beyond using Column L, no Column K changes, no new database, no login-policy changes, no unrelated UI changes, and no production deployment without explicit approval.
+
+
+## Additional security review — ownership race and abuse controls
+
+### Update-time ownership recheck
+
+The Vercel API performs a fresh ownership listing immediately before forwarding an update. This is a preflight check only; it is not an atomic guarantee because the listing and sheet write are separate Apps Script requests.
+
+The Apps Script update handler remains the authoritative enforcement point. For every update it must, within the same Apps Script critical section used for the write:
+
+1. Acquire the script lock.
+2. Re-read the target row using its permanent Column A ID.
+3. Read the current Column L owner value from that row.
+4. Treat a blank Column L value as shared (`ALL`).
+5. Re-evaluate the actor against the current owner and current administrator policy.
+6. Reject the update if the actor is no longer permitted.
+7. Write only the permitted record fields while preserving Column A (ID), Column K and Column L (owner).
+8. Release the lock in a `finally` path.
+
+The ownership check must not rely solely on the earlier Vercel list response or on an owner value supplied by the browser. This requirement is recorded as a deployment gate; the exact live Apps Script source must be inspected before it can be marked verified. No Apps Script source or live Sheet was changed by this repository update.
+
+### Anonymous-write abuse assessment
+
+Anonymous saves are intentionally supported and are assigned shared ownership (`ALL`). This creates an abuse surface: an unauthenticated caller can repeatedly invoke the public Vercel endpoint, causing server-signed Apps Script writes. HMAC protects the Apps Script endpoint from unsigned direct requests, but it does not rate-limit calls through the public Vercel bridge.
+
+A rate-limit change must remain separate from ownership and authorization logic. Recommended design:
+
+- Apply limits only to anonymous `save` operations initially; do not change authenticated reads, ownership visibility, administrator access or owner-only update rules.
+- Enforce limits at the Vercel API boundary using a shared, durable rate-limit store. Do not use process-local memory because serverless instances do not share reliable counters.
+- Key limits using the trusted hosting-platform client IP; never trust browser-supplied `x-forwarded-for`.
+- Return HTTP 429 with a retry interval when a limit is exceeded.
+- Add a bounded request-size check before consuming rate-limit capacity.
+- Record only the minimum data needed for abuse control; avoid storing raw IP addresses longer than operationally necessary.
+- Define thresholds, window lengths, expiry and store-outage behaviour in a separate approved change before enabling enforcement.
+
+This is a design recommendation only. No rate limiter, external storage dependency, IP block policy, or new environment variable is activated by this PR change.
