@@ -6,6 +6,8 @@
 
   var popup = null;
   var lastTrigger = null;
+  var authUser = null;
+  var authResolved = false;
 
   function isPrashnaContext(trigger) {
     var title = String(trigger && trigger.getAttribute("data-chart-title") || "");
@@ -16,10 +18,14 @@
   }
 
   function isAuthenticated() {
-    return !!(window.firebaseAuth && window.firebaseAuth.currentUser);
+    return authResolved && !!authUser;
   }
 
-  function syncButtonVisibility() {
+  function syncButtonVisibility(user) {
+    if (arguments.length) {
+      authUser = user || null;
+      authResolved = true;
+    }
     document.querySelectorAll("[data-ja-save-event]").forEach(function (button) {
       button.hidden = !isAuthenticated() || isPrashnaContext(button);
       if (button.hidden) button.setAttribute("aria-expanded", "false");
@@ -164,15 +170,19 @@
     }
     openPopup(trigger);
   });
+  // Follow the workspace-wide auth contract used by premium Dasha and Transit:
+  // jaAuthReady for initial state, then ja-auth-state-changed for updates.
+  if (window.jaAuthReady && typeof window.jaAuthReady.then === "function") {
+    window.jaAuthReady.then(function (user) { syncButtonVisibility(user); });
+  } else {
+    syncButtonVisibility(window.jaAuthUser || null);
+  }
   window.addEventListener("ja-auth-state-changed", function (event) {
     var user = event && event.detail && Object.prototype.hasOwnProperty.call(event.detail, "user")
-      ? event.detail.user : (window.firebaseAuth && window.firebaseAuth.currentUser);
+      ? event.detail.user : null;
     if (!user) closePopup();
-    syncButtonVisibility();
+    syncButtonVisibility(user);
   });
-  var visibilityObserver = new MutationObserver(function () { syncButtonVisibility(); });
-  visibilityObserver.observe(document.documentElement, { childList: true, subtree: true });
-  syncButtonVisibility();
 
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && popup && !popup.hidden) {
