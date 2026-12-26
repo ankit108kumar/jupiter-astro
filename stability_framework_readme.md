@@ -512,9 +512,9 @@ The following names were observed in source or setup documentation. This is an i
 | `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_REPOSITORY`, `GITHUB_BRANCH` | Knowledge Studio GitHub API integration |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Jupiter AI Gemini proxy |
 | `GOOGLE_MAPS_API_KEY` | Geocoding/timezone provider calls; verify exact consumer restrictions before rotating |
-| `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `DROPBOX_REDIRECT_URI`, `DROPBOX_STATE_SECRET`, `DROPBOX_TOKEN_ENCRYPTION_KEY`, `GOOGLE_CLOUD_PROJECT` | Named by Dropbox setup guide, but backend route was not found in the reviewed tree; configuration does not prove a working integration |
+| Dropbox OAuth variables (`DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `DROPBOX_REDIRECT_URI`, `DROPBOX_STATE_SECRET`, `DROPBOX_TOKEN_ENCRYPTION_KEY`) | **Not connected; optional future integration only.** Do not configure or treat as an active deployment dependency unless the user explicitly elects to implement and connect Dropbox. `GOOGLE_CLOUD_PROJECT` is used by the Gemini usage Firestore client as well as being mentioned in the dormant Dropbox setup guide. |
 
-Other external systems observed include Firebase Authentication, Google Apps Script, Google Sheets, Google Drive API, Google Time Zone API, Google Maps/geocoding API, Gemini API, GitHub Contents API, Dropbox OAuth/Firestore (as described by setup documentation), Vercel and GitHub Actions, plus the separately hosted Gotenberg/LibreOffice converter.
+Other active/source-connected external systems observed include Firebase Authentication, Google Apps Script, Google Sheets, Google Drive API, Google Time Zone API, Google Maps/geocoding API, Gemini API, Firestore (Gemini usage counters), GitHub Contents API, Vercel and GitHub Actions, plus the separately hosted Gotenberg/LibreOffice converter. Dropbox is **not connected** and is excluded from active dependencies. OneDrive is absent from the repository inventory and is not an active integration.
 
 **Operational guardrails:**
 
@@ -544,7 +544,7 @@ Use these status labels in future updates:
 | Gemini API | Source inspected; provider configuration, quota/rate controls and end-to-end behaviour need runtime verification |
 | Timezone API | Source inspected; public exposure/quota policy and provider configuration need verification |
 | Google Drive Library | Main API and browser modules inspected; production service-account access and representative file tests need runtime verification |
-| Dropbox Library | Browser module/setup inspected; API handler absent from reviewed `main` tree — discrepancy; live deployment route needs investigation |
+| Dropbox Library | **Not connected; optional dormant frontend/setup material only.** No `/api/dropbox` handler exists in the reviewed `main` tree. Excluded from active dependency, deployment and release gates by owner clarification. |
 | Preview engine | Source responsibilities inventoried; format-by-format rendering regression not run |
 | DOCX converter | Docker/config/setup inspected; actual host deployment, credentials and output fidelity not verified |
 | Knowledge Studio | API, shared library, UI and setup inspected; production GitHub token/branch and save/restore flows not exercised |
@@ -572,3 +572,124 @@ Do not call this document an exhaustive audit unless every repository subsystem 
 ## 21. Expanded audit change record
 
 - **26 Dec 2026:** Expanded the original stability framework with API route contracts, auth-policy distinctions, Library/Drive/Dropbox/preview architecture, DOCX converter operations, Knowledge Studio, reference data/ephemeris, Playwright CI, environment-variable inventory, audit statuses and maintenance rules. Next.js App Router routes intentionally excluded. Documentation-only change; no application source or production service changed.
+
+
+## 22. Final source-level repository audit — 26 Dec 2026
+
+### Audit identity and limits
+
+- Repository: `ankit108kumar/jupiter-astro`.
+- Audited source baseline: `main` at commit `196ae4855ca567f6c6856ea1459340c96b47ac6a`.
+- Documentation destination: existing branch `docs/stability-framework-readme-20261226`; this audit update does not merge into `main`.
+- Repository tree inventory: 171 paths in the inspected recursive tree.
+- Scope: root configuration and operational documentation; root-level `api/` and `lib/`; the public static workspace entry document and its script graph; public browser modules, Library modules, Knowledge Studio, reference-data loaders, CI workflows and data/ephemeris inventory.
+- Explicit exclusion: `app/` Next.js App Router routes/pages and route-specific behaviour. They are not audited or certified by this document.
+- Method: source/tree inspection only. No deployment, live endpoint, browser session, production account, secret store, Firestore database, Google Drive, GitHub write, or converter host was exercised. No application code was changed.
+
+### Main application entry and script dependency graph
+
+The inspected static workspace entry is:
+
+- `public/8a9K79m85R0t2B7x6C7p48n8V16d0J85.html` — approximately 426 KB at the audited revision.
+- It loads the planetary longitude reconstruction engine, the primary bundled workspace script, Dasha overview, Firebase/account/email verification modules, Library window/preview/Drive modules, Transit Timeline, Birth Chart Analysis, Degree Return engine/UI, Astrologer Notes, Lagna Analysis, Saved Records panel, Lal Kitab analysis/reverse-search and supporting styles.
+- It references same-origin `/api/geocode?q=` from the workspace.
+- It exposes and consumes shared browser globals, including `JAPlanetaryLongitude`, `JAPlanetaryReconciliation`, `JAPlanetaryReference`, `DetailedDashaOverview`, `JupiterTransitTimeline`, `JupiterTransitTimelineCharts`, `JASavedRecordsPanel` and the Firebase auth state globals.
+- Script order and global contracts are important integration boundaries. A script can load successfully yet still fail if it executes before the global it consumes is ready. Any change to these modules must verify script ordering, initialization timing, event contracts and duplicate-load behaviour.
+
+The repository also contains `public/window/library-app.html` and a service worker. The Library app shell lists Drive and Dropbox browser scripts in its assets. The Dropbox script is not evidence of a connected provider; see section 25.
+
+### Browser modules audited
+
+The following non-App-Router modules were inspected at source level and added to the subsystem map:
+
+| Module | Source responsibilities and interfaces |
+|---|---|
+| `public/detailed-dasha-overview.js` | Builds MD/AD/PD timeline rows, placement/lordship details, date labels, selection/scroll virtualization, running-sequence lookup, caching and invalidation; exports `window.DetailedDashaOverview`. Numerical correctness still requires independent test vectors. |
+| `public/panchang-details.js` | Loads `panchang-reference.json`; computes and renders Panchang intervals, tithi/nakshatra/yoga/karana, sunrise/sunset-based day periods, transit/house and lagna panels; supports table copy/CSV/TSV/PDF export, fullscreen/minimize/close and theme persistence. |
+| `public/planetary-longitude-reconstruction.js` | Validates reference database, parses explicit time offsets, builds event anchors and PCHIP residual interpolation, derives direction and longitude, exposes diagnostics and calculate/calculateAll/reference-event interfaces. |
+| `public/planetary-reference-reconciliation.js` | Parses reference event timestamps/timezone offsets, builds interval indexes, reports coverage states, caches database in IndexedDB, revalidates stale data, verifies calculated labels and derives hybrid Navamsa intervals when configured. |
+| `public/planetary-reference-transit-adapter.js` | Bridges ephemeris longitude callbacks, transit positions, labels, reference reconciliation and interval retrieval for the timeline. |
+| `public/nakshatra-pada-navamsa.js` | Resolves Nakshatra Pada/Navamsa intervals at a timestamp. |
+| `public/window/transit-timeline.js` | Main transit interface and calculations including Moon transit matrix, Latta, Janma Rashi, Vedha/reverse Vedha, natal matches, BAV, house/planet significations, duration tooltips and table exports. Loads multiple public JSON datasets lazily. |
+| `public/window/birth-chart-analysis.js` | Reads the active Transit Timeline chart registry/context, selects chart/varga and renders chart analysis. Depends on shared chart globals. |
+| `public/window/degree-return-engine.js` | Pure calculation engine for planetary degree-return/orb intervals, sample limits and multi-planet interval intersection. |
+| `public/window/degree-return.js` | Auth-aware Degree Return UI, chart configuration, selected-chart snapshots, search/results, controls and window lifecycle; depends on the engine and active chart context. |
+| `public/window/astrologer-notes.js` | Auth-gated local notes UI with independent/chart-linked notes, localStorage persistence, filtering and editing. Source shows local browser storage, not server synchronization. |
+| `public/window/lagna-analysis.js` | Builds a 21-parameter analysis outline from active chart data, D1/D9/D10, Dasha and transit context; copy and window lifecycle. |
+| `public/window/lal-kitab-analysis.js` | Loads four Lal Kitab reference datasets and renders natal/Varshphal/remedy analysis. |
+| `public/window/lal-kitab-reverse-search.js` | Parses filters, searches/caches year-based chart placements, batches background scans and persists recent searches/cache in localStorage. |
+| `public/window/saved-records-panel.js` | Auth-aware Saved Records panel, tags/search, API load, recent-opened chart history and sidebar preferences. Recent history and sidebar state are browser-local. |
+| `public/font-scale.js`, `public/quill-fonts.js` | Font scaling and on-demand Quill font loading. |
+| `public/knowledge-entry.js`, `public/knowledge-studio.js` | Knowledge Studio entry/auth synchronization and JSON/Markdown editor, dataset loading, validation, save, history and restore UI. |
+| `public/window/library-window.js`, `library-drive.js`, `library-preview.js` | Library shell/provider selection, Google Drive browsing, IndexedDB caching, filtering/sorting/pagination, preview/render/search/export and format-specific viewers. |
+| `public/window/library-dropbox.js` | Dropbox browser-side connector shell, which expects a backend API. It is not connected and is excluded from active dependencies. |
+
+The source-level inventory does not imply every UI state or calculation path has been exercised. The large transit and preview modules need targeted browser regression coverage after changes.
+
+### API and server-library audit findings
+
+| Endpoint/module | Source-confirmed behaviour | Outstanding verification / risk boundary |
+|---|---|---|
+| `api/saved-records.js` | GET only; calls `verifyFirebaseUser`; fetches Google Apps Script response; normalizes rows; 4 MB response cap; no-store/private headers. | Still a read-through integration. No POST/write/ownership implementation is present in this handler. Verify Apps Script deployment, sheet permissions, response contract and record identity. |
+| `api/dasha-overview.js` | POST only; calls `verifyFirebaseSession`; validates MD list, year length and D1/D9 detail maps; generates AD/PD rows; private no-store response. | Session verification is not allowlist verification. Numerical date/period calculations and maximum generated-row load need test vectors. |
+| `api/gemini.js` | POST only; Firebase session required; astrology relevance keyword gate; message/context size limits; Gemini provider call; per-client-address usage document updated transactionally in Firestore. | Source increments request count but does not show a hard request-rate ceiling or maximum request-count rejection. Unknown-question threshold is not equivalent to general request throttling. Confirm timezone/day-boundary policy, Firestore availability and Gemini quota/cost controls. |
+| `api/drive.js` | GET actions list/status/download/convert-docx; Firebase session required; service-account Drive read-only scope; folder ancestry check bounded to 30 levels; shortcut target checked; native Workspace export; streamed file/PDF responses. | Verify service-account sharing and real Shared Drive/shortcut cases. DOCX conversion buffers the source into memory (50 MB cap) before forwarding; test function memory/time budget and converter timeout. |
+| `api/knowledge.js` + `lib/knowledge-cms.js` | No-store API; catalog/read/history GET and save/restore POST; Firebase ID token verification; CMS-specific admin allowlist; GitHub Contents API; 450 KB body limit; SHA conflict check; JSON root/schema preservation. | Verify token scopes, configured branch, GitHub API failures, concurrent save/restore and production admin access. |
+| `api/geocode.js` | GET only; validates query length 3–200; calls Google Geocoding and returns up to five normalized candidates. | No Firebase authentication or application-level rate limit is visible in this handler. Confirm Google key API/referrer restrictions, quota alerts and abuse controls. |
+| `api/timezone.js` | GET only; validates latitude/longitude/timestamp ranges; calls Google Time Zone API. | No Firebase authentication or application-level rate limit is visible in this handler. Confirm key restrictions, quota alerts and abuse controls. |
+| `lib/server-auth.js` | Separates `verifyFirebaseSession` from `verifyFirebaseUser`. The latter verifies token, email verification and (by default) Google Apps Script email allowlist; allowlist cached in memory for 60 seconds. | Do not treat the two helpers as equivalent. Confirm Apps Script availability, revocation/allowlist propagation expectations and auth failure behaviour. |
+| `lib/gemini-usage.js` | Service-account OAuth for Firestore; hashes client address before storing usage; transactional daily counters in `geminiUsage`. | Firestore transaction contention, retention/cleanup, day-boundary and outage policy need operational tests. |
+| `lib/knowledge-cms.js` | Defines CMS admin addresses and dataset allowlist; GitHub repository/branch/token configuration; server-side GitHub operations. | Verify every UI-exposed dataset matches the intended allowlist and token is never exposed to client code/logs. |
+
+**Authentication policy distinction:** `verifyFirebaseSession` validates a Firebase ID token and user identity but deliberately does not invoke the email allowlist or require verified email. `verifyFirebaseUser` requires a verified email and, by default, the Apps Script allowlist. Knowledge Studio disables the helper's general allowlist option and applies its own CMS administrator policy. Endpoint access decisions must be reviewed against the intended audience for that feature.
+
+### Security and operational observations from source
+
+1. The Geocoding and Time Zone endpoints are public GET handlers in the inspected source; no per-IP rate limiter or Firebase gate is visible. This is a source observation, not proof that provider-level restrictions or platform-level controls are absent.
+2. Gemini usage accounting limits repeated unknown-topic requests, but the inspected code does not implement a general requests-per-minute ceiling or a hard maximum for the stored request counter.
+3. The Drive API enforces a configured root-folder ancestry check for list/download/conversion and checks shortcut targets. This boundary must remain intact in any future file action.
+4. The converter route checks HTTPS and Basic Auth configuration and caps source DOCX size at 50 MB; source bytes are buffered in the Vercel handler before conversion.
+5. Browser modules rely on shared globals and some localStorage/IndexedDB caches. User-specific data must not be moved into shared caches without identity scoping and explicit migration tests.
+6. Static source review cannot confirm production environment variables, provider-side key restrictions, Google IAM roles, Firebase rules, Vercel function limits or actual OAuth configuration.
+
+### CI, build and repository configuration observations
+
+- `package.json` defines `dev`, `build`, `start` and `lint`; it has no `test` script and does not declare Playwright as a project dependency.
+- `.github/workflows/live-regression.yml` installs Playwright dynamically during the workflow and runs a single live smoke test against the static workspace URL. It is not a comprehensive test of the Next.js application.
+- `.github/workflows/jekyll-docker.yml` runs on pushes and pull requests to `main` and invokes `jekyll/builder:latest`. The inspected repository tree does not contain a root `_config.yml` or conventional Jekyll site source. This workflow/repository mismatch should be checked by the repository owner; it was not changed during this audit.
+- `next.config.ts` contains both an exported empty `NextConfig` object and a separate CommonJS `module.exports` assignment for `allowedDevOrigins`. This configuration should be validated with the actual deployed Next.js version before any edit; no runtime conclusion is drawn here.
+- No build, lint, workflow or Playwright test was executed as part of this read-only audit. Do not interpret source inspection as a passing build or passing regression run.
+
+### Active integration classification
+
+| Integration | Classification |
+|---|---|
+| Firebase Authentication | Active source dependency for browser login and protected APIs; production configuration still needs runtime verification. |
+| Google Apps Script / Sheets | Active source dependency for email allowlist/auth event logging and Saved Records read-through. |
+| Google Drive | Active Library provider and server API dependency. |
+| Google Maps Geocoding / Time Zone | Active API provider dependencies. |
+| Gemini API + Firestore | Active Jupiter AI provider and usage-accounting dependencies. |
+| GitHub Contents API | Active Knowledge Studio persistence/history dependency. |
+| Gotenberg / LibreOffice | Optional DOCX-to-PDF capability; requires separately deployed private converter and Vercel credentials. |
+| Dropbox | **Not connected.** Optional future integration only. Exclude from active dependencies, required environment variables, release gates and stability acceptance criteria. Browser shell/setup notes may remain as dormant reference material. |
+| OneDrive | Not present in the audited repository inventory; not connected and not an active integration. Do not add it to active dependency documentation. |
+
+### Data and asset audit boundary
+
+The tree contains the public reference datasets listed in section 17, the large planetary transit correction JSON, a geographic database JSON, the ephemeris files under `public/ephe/`, and a DE440 Moon audit sample under `research/de440-moon-audit/data/`. Browser consumers for key transit/Panchang/Lal Kitab data were traced at source level. This audit did not validate every JSON row, recompute astronomical events, independently verify the ephemeris provenance/licence, or prove the accuracy of derived calculations.
+
+### Final audit disposition
+
+- **Source inventory:** completed for the scoped non-App-Router application and operational files listed above.
+- **Architecture/dependency mapping:** substantially completed at source level; shared-global contracts and external provider boundaries documented.
+- **Dropbox/OneDrive classification:** corrected; neither is an active dependency.
+- **App Router:** explicitly excluded, not audited.
+- **Runtime and numerical verification:** not completed; requires controlled deployment tests, API integration tests, browser regression and astronomy test vectors.
+- **Application changes:** none.
+- **Production changes:** none.
+- **Main branch:** unchanged by this audit.
+- **Documentation status:** final source-level audit update; not a claim of runtime certification or numerical correctness.
+
+## 23. Final audit change record
+
+- **26 Dec 2026:** Completed the scoped read-only source audit of the repository tree, static workspace entry/script graph, browser modules, server APIs, auth helpers, Library/preview, Knowledge Studio, data consumers, CI and operational configuration. Added module-level inventory, API/auth distinctions, security observations, CI/config discrepancies and explicit verification limits. Corrected Dropbox to not connected/optional/dormant and OneDrive to absent/not active. Next.js App Router remains excluded. Documentation-only update; no application source, production configuration or `main` branch change.
