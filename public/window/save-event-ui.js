@@ -80,7 +80,6 @@
         '</div>',
         '<div class="ja-event-popup-foot">',
           '<small>UI preview only · Event saving is not connected.</small>',
-          '<button type="button" class="ja-event-popup-done" data-ja-event-close>Close</button>',
         '</div>',
       '</div>'
     ].join("");
@@ -115,7 +114,7 @@
           '<p>Event storage is not connected in this UI-only phase.</p></div>',
         '</div>',
         '<div class="ja-event-popup-foot"><small>UI preview only · Event storage is not connected.</small>',
-        '<button type="button" class="ja-event-popup-done" data-ja-event-list-close>Close</button></div>',
+        '</div>',
       '</div>',
       '<template data-ja-event-row-template><div class="ja-events-list-row">',
         '<button type="button" class="ja-events-list-open" data-ja-event-open></button>',
