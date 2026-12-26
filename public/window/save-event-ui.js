@@ -1,0 +1,153 @@
+/* Save Event popup — presentation only; deliberately has no persistence. */
+(function () {
+  "use strict";
+  if (window.__JA_SAVE_EVENT_UI_INITIALIZED__) return;
+  window.__JA_SAVE_EVENT_UI_INITIALIZED__ = true;
+
+  var popup = null;
+  var lastTrigger = null;
+
+  function ensurePopup() {
+    if (popup && popup.isConnected) return popup;
+    popup = document.createElement("section");
+    popup.className = "ja-event-popup";
+    popup.id = "ja-save-event-popup";
+    popup.hidden = true;
+    popup.setAttribute("role", "dialog");
+    popup.setAttribute("aria-modal", "false");
+    popup.setAttribute("aria-labelledby", "ja-event-popup-title");
+    popup.innerHTML = [
+      '<header class="ja-event-popup-head" data-ja-event-drag-handle>',
+        '<div class="ja-event-popup-heading">',
+          '<h3 id="ja-event-popup-title">Save event</h3>',
+          '<p>Record an event at the selected calculation time.</p>',
+        '</div>',
+        '<button type="button" class="ja-event-popup-close" data-ja-event-close aria-label="Close">×</button>',
+      '</header>',
+      '<div class="ja-event-popup-body">',
+        '<div class="ja-event-popup-field">',
+          '<label for="ja-event-title">Event title</label>',
+          '<input id="ja-event-title" type="text" maxlength="120" placeholder="e.g. Appointment, marriage, relocation">',
+        '</div>',
+        '<div class="ja-event-popup-field">',
+          '<label for="ja-event-category">Event category</label>',
+          '<select id="ja-event-category">',
+            '<option value="">Select category</option>',
+            '<option>Career</option><option>Education</option><option>Marriage / Relationship</option>',
+            '<option>Family</option><option>Finance</option><option>Property</option>',
+            '<option>Health</option><option>Travel / Relocation</option><option>Other</option>',
+          '</select>',
+        '</div>',
+        '<div class="ja-event-popup-field">',
+          '<label for="ja-event-timestamp">Selected calculation timestamp</label>',
+          '<input id="ja-event-timestamp" type="text" readonly placeholder="Timestamp unavailable">',
+        '</div>',
+        '<div class="ja-event-popup-field">',
+          '<label>Active chart context</label>',
+          '<div class="ja-event-popup-context" data-ja-event-chart-context>Current workspace chart</div>',
+        '</div>',
+        '<div class="ja-event-popup-field">',
+          '<label for="ja-event-description">Description / notes</label>',
+          '<textarea id="ja-event-description" maxlength="5000" placeholder="Add details about what happened..."></textarea>',
+        '</div>',
+        '<div class="ja-event-popup-foot">',
+          '<small>UI preview only · Event saving is not connected.</small>',
+          '<button type="button" class="ja-event-popup-done" data-ja-event-close>Close</button>',
+        '</div>',
+      '</div>'
+    ].join("");
+    document.body.appendChild(popup);
+
+    popup.addEventListener("click", function (event) {
+      if (event.target.closest("[data-ja-event-close]")) closePopup();
+    });
+    bindDragging(popup);
+    return popup;
+  }
+
+  function formatTimestamp(value) {
+    var ms = Number(value);
+    if (!Number.isFinite(ms) || ms <= 0) return "";
+    var date = new Date(ms);
+    if (Number.isNaN(date.getTime())) return "";
+    var pad = function (n) { return String(n).padStart(2, "0"); };
+    return pad(date.getDate()) + "/" + pad(date.getMonth() + 1) + "/" + date.getFullYear() +
+      " " + pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
+  }
+
+  function openPopup(trigger) {
+    var el = ensurePopup();
+    lastTrigger = trigger;
+    var timestamp = el.querySelector("#ja-event-timestamp");
+    var context = el.querySelector("[data-ja-event-chart-context]");
+    timestamp.value = formatTimestamp(trigger.getAttribute("data-eval-ms"));
+    if (!timestamp.value) timestamp.value = "Not available for this workspace state";
+    context.textContent = trigger.getAttribute("data-chart-title") || "Current workspace chart";
+    el.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    el.style.left = "50%";
+    el.style.top = "50%";
+    el.style.transform = "translate(-50%, -50%)";
+    el.querySelector("#ja-event-title").focus({ preventScroll: true });
+  }
+
+  function closePopup() {
+    if (!popup || popup.hidden) return;
+    popup.hidden = true;
+    if (lastTrigger && lastTrigger.isConnected) {
+      lastTrigger.setAttribute("aria-expanded", "false");
+      lastTrigger.focus({ preventScroll: true });
+    }
+    lastTrigger = null;
+  }
+
+  function bindDragging(panel) {
+    var handle = panel.querySelector("[data-ja-event-drag-handle]");
+    var drag = null;
+    handle.addEventListener("pointerdown", function (event) {
+      if (event.target.closest("button")) return;
+      var rect = panel.getBoundingClientRect();
+      drag = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
+      panel.style.left = rect.left + "px";
+      panel.style.top = rect.top + "px";
+      panel.style.transform = "none";
+      handle.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    handle.addEventListener("pointermove", function (event) {
+      if (!drag) return;
+      var width = panel.offsetWidth, height = panel.offsetHeight;
+      var left = drag.left + event.clientX - drag.x;
+      var top = drag.top + event.clientY - drag.y;
+      left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
+      top = Math.max(8, Math.min(top, window.innerHeight - Math.min(height, window.innerHeight) - 8));
+      panel.style.left = left + "px";
+      panel.style.top = top + "px";
+    });
+    function stopDrag() { drag = null; }
+    handle.addEventListener("pointerup", stopDrag);
+    handle.addEventListener("pointercancel", stopDrag);
+  }
+
+  document.addEventListener("click", function (event) {
+    var trigger = event.target.closest("[data-ja-save-event]");
+    if (!trigger) return;
+    event.preventDefault();
+    openPopup(trigger);
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && popup && !popup.hidden) {
+      event.preventDefault();
+      closePopup();
+    }
+  });
+  window.addEventListener("resize", function () {
+    if (!popup || popup.hidden) return;
+    var rect = popup.getBoundingClientRect();
+    var left = Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8));
+    var top = Math.max(8, Math.min(rect.top, window.innerHeight - rect.height - 8));
+    popup.style.left = left + "px";
+    popup.style.top = top + "px";
+    popup.style.transform = "none";
+  });
+})();
