@@ -273,7 +273,7 @@
       const emptyMessage=hasFilter?"No records match this search or tag filter.":(authenticated()?"Recently opened charts will appear here.":"No shared records are available yet.");
       host.innerHTML='<div class="sr-status">'+esc(emptyMessage)+'</div>';
       return;
-    }}
+    }
     host.innerHTML=list.map((r,i)=>{
       const id=txt(r.id)||"record-"+i, isOpen=expanded===id;
       const firstWords=tagsOf(r).map(tag=>txt(tag).split(/\\s+/)[0]).filter(Boolean);
