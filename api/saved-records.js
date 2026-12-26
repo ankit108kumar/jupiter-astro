@@ -51,7 +51,7 @@ async function getOptionalActor(req) {
     error.statusCode = 401;
     throw error;
   }
-  const user = await verifyFirebaseUser(req);
+  const user = await verifyFirebaseUser(req, { requireAuthorizedEmail: false });
   const email = normalizeAdminEmail(user.email);
   return { uid: String(user.uid || ""), email, isAdmin: isAdminEmail(email) };
 }
