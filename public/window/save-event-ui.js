@@ -133,11 +133,15 @@
   }
 
   function openListPopup(trigger) {
+    // Keep the workspace popups mutually exclusive.
+    closePopup();
     var el = ensureListPopup();
     lastListTrigger = trigger;
     el.hidden = false;
     trigger.setAttribute("aria-expanded", "true");
     el.style.left = "50%"; el.style.top = "50%"; el.style.transform = "translate(-50%, -50%)";
+    var closeButton = el.querySelector("[data-ja-event-list-close]");
+    if (closeButton) closeButton.focus({ preventScroll: true });
   }
 
   function closeListPopup() {
@@ -161,6 +165,8 @@
   }
 
   function openPopup(trigger) {
+    // Opening Save event first closes the Events list, if it is open.
+    closeListPopup();
     var el = ensurePopup();
     lastTrigger = trigger;
     var timestamp = el.querySelector("#ja-event-timestamp");
