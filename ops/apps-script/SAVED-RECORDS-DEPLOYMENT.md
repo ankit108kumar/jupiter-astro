@@ -10,7 +10,7 @@ No Apps Script deployment or Script Property change is performed by this reposit
 
 ## Single administrator configuration
 
-The four administrator identities are defined only in `lib/admin-access.js`. Knowledge Studio and Saved Records import that shared configuration. Apps Script does not maintain a second email list: the Vercel API verifies Firebase identity, checks the allowlist, derives the admin flag from the shared helper, and signs that actor claim.
+The four administrator identities are defined only in `lib/admin-access.js`. Knowledge Studio and Saved Records import that shared configuration. Apps Script does not maintain a second email list: the Vercel API verifies the Firebase ID token and verified email using the same identity-verification pattern as Knowledge Studio, derives the admin flag with `isAdminEmail()`, and signs that actor claim. No separate `verifyEmail` lookup is used to determine the Saved Records administrator role; the existing `verifyEmail` route remains available for its other callers.
 
 An Apps Script request without a valid HMAC signature is not a trusted application request.
 
@@ -25,7 +25,7 @@ Column L (position 12) is the ownership field. Column K is left untouched.
 | Blank legacy value | Shared record, treated as `ALL` |
 
 - Anonymous visitors read shared and blank legacy records only.
-- An allowlisted signed-in user reads shared records and records owned by their verified email.
+- An authenticated signed-in user reads shared records and records owned by their verified email.
 - A regular user updates only their own private records.
 - Administrators read and update every record, including other users' private records and shared/legacy records.
 - New records created by administrators are assigned `ALL`.
@@ -44,7 +44,7 @@ Optional:
 
 - `SAVED_RECORDS_APPS_SCRIPT_URL`: override the current Apps Script Web App URL. If omitted, the existing URL is used.
 
-The existing Firebase configuration and `lib/server-auth.js` remain in use. The API requires verified, allowlisted Firebase identity when an Authorization bearer token is supplied. A request without a token is treated as anonymous; a malformed or invalid supplied token is rejected rather than downgraded to anonymous.
+The existing Firebase configuration and `lib/server-auth.js` remain in use. When an Authorization bearer token is supplied, the API verifies the Firebase identity and requires a verified email, then derives the administrator role from the shared Knowledge Studio administrator list. A request without a token is treated as anonymous; a malformed or invalid supplied token is rejected rather than downgraded to anonymous. The existing login interface and its behaviour are not modified by this change.
 
 ## Apps Script Script Properties
 
