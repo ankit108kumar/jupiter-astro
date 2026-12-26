@@ -1,4 +1,5 @@
 /* Save Event — compact, draggable workspace popup (UI only) */
+.ja-save-event-trigger[hidden] { display: none !important; }
 .ja-event-nav-row {
   display: flex;
   align-items: center;
