@@ -7,6 +7,26 @@
   var popup = null;
   var lastTrigger = null;
 
+  function isPrashnaContext(trigger) {
+    var title = String(trigger && trigger.getAttribute("data-chart-title") || "");
+    var activeInput = window.state && window.state.last && window.state.last.input;
+    var activeName = String(activeInput && (activeInput.name || activeInput.chartType || activeInput.type) || "");
+    return /prashna/i.test(title) || /prashna/i.test(activeName) ||
+      !!(activeInput && (activeInput.isPrashna === true || activeInput.isPrashnaChart === true));
+  }
+
+  function isAuthenticated() {
+    return !!(window.firebaseAuth && window.firebaseAuth.currentUser);
+  }
+
+  function syncButtonVisibility() {
+    document.querySelectorAll("[data-ja-save-event]").forEach(function (button) {
+      button.hidden = !isAuthenticated() || isPrashnaContext(button);
+      if (button.hidden) button.setAttribute("aria-expanded", "false");
+    });
+    if (!isAuthenticated() && popup && !popup.hidden) closePopup();
+  }
+
   function ensurePopup() {
     if (popup && popup.isConnected) return popup;
     popup = document.createElement("section");
@@ -133,8 +153,27 @@
     var trigger = event.target.closest("[data-ja-save-event]");
     if (!trigger) return;
     event.preventDefault();
+    if (!isAuthenticated()) {
+      document.getElementById("accountOpenBtn")?.click();
+      syncButtonVisibility();
+      return;
+    }
+    if (isPrashnaContext(trigger)) {
+      syncButtonVisibility();
+      return;
+    }
     openPopup(trigger);
   });
+  window.addEventListener("ja-auth-state-changed", function (event) {
+    var user = event && event.detail && Object.prototype.hasOwnProperty.call(event.detail, "user")
+      ? event.detail.user : (window.firebaseAuth && window.firebaseAuth.currentUser);
+    if (!user) closePopup();
+    syncButtonVisibility();
+  });
+  var visibilityObserver = new MutationObserver(function () { syncButtonVisibility(); });
+  visibilityObserver.observe(document.documentElement, { childList: true, subtree: true });
+  syncButtonVisibility();
+
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && popup && !popup.hidden) {
       event.preventDefault();
