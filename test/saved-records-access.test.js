@@ -166,3 +166,77 @@ test("proxy remains disabled unless the Apps Script handler is explicitly enable
   if (previous === undefined) delete process.env.SAVED_RECORDS_PROXY_ENABLED;
   else process.env.SAVED_RECORDS_PROXY_ENABLED = previous;
 });
+
+
+test("API rechecks current ownership immediately before forwarding every update", async () => {
+  const originalFetch = global.fetch;
+  const previousEnabled = process.env.SAVED_RECORDS_PROXY_ENABLED;
+  const previousSecret = process.env.SAVED_RECORDS_HMAC_SECRET;
+  const operations = [];
+  process.env.SAVED_RECORDS_PROXY_ENABLED = "true";
+  process.env.SAVED_RECORDS_HMAC_SECRET = "test-secret-that-is-at-least-32-characters-long";
+  global.fetch = async (_url, options) => {
+    const envelope = JSON.parse(options.body);
+    operations.push(envelope.payload.operation);
+    const payload = envelope.payload.operation === "list"
+      ? { success: true, records: [{ id: "alice-1", name: "Alice", owner: "alice@example.com" }] }
+      : { success: true, id: "alice-1", record: { id: "alice-1", name: "Updated Alice", owner: "alice@example.com" } };
+    return { ok: true, text: async () => JSON.stringify(payload) };
+  };
+  const res = {
+    status(code) { this.statusCode = code; return this; },
+    json(value) { this.body = value; return this; }
+  };
+  try {
+    await savedRecordsApi._test.handlePost({
+      body: { action: "update", id: "alice-1", name: "Updated Alice" }
+    }, res, alice);
+    assert.deepEqual(operations, ["list", "update"]);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.id, "alice-1");
+  } finally {
+    global.fetch = originalFetch;
+    if (previousEnabled === undefined) delete process.env.SAVED_RECORDS_PROXY_ENABLED;
+    else process.env.SAVED_RECORDS_PROXY_ENABLED = previousEnabled;
+    if (previousSecret === undefined) delete process.env.SAVED_RECORDS_HMAC_SECRET;
+    else process.env.SAVED_RECORDS_HMAC_SECRET = previousSecret;
+  }
+});
+
+test("API blocks an update when the fresh ownership listing no longer permits it", async () => {
+  const originalFetch = global.fetch;
+  const previousEnabled = process.env.SAVED_RECORDS_PROXY_ENABLED;
+  const previousSecret = process.env.SAVED_RECORDS_HMAC_SECRET;
+  const operations = [];
+  process.env.SAVED_RECORDS_PROXY_ENABLED = "true";
+  process.env.SAVED_RECORDS_HMAC_SECRET = "test-secret-that-is-at-least-32-characters-long";
+  global.fetch = async (_url, options) => {
+    const envelope = JSON.parse(options.body);
+    operations.push(envelope.payload.operation);
+    return {
+      ok: true,
+      text: async () => JSON.stringify({
+        success: true,
+        records: [{ id: "alice-1", name: "Now owned by Bob", owner: "bob@example.com" }]
+      })
+    };
+  };
+  try {
+    await assert.rejects(
+      savedRecordsApi._test.handlePost({
+        body: { action: "update", id: "alice-1", name: "Attempted update" }
+      }, {
+        status() { return this; },
+        json(value) { this.body = value; return this; }
+      }, alice),
+      error => error.statusCode === 403
+    );
+    assert.deepEqual(operations, ["list"]);
+  } finally {
+    global.fetch = originalFetch;
+    if (previousEnabled === undefined) delete process.env.SAVED_RECORDS_PROXY_ENABLED;
+    else process.env.SAVED_RECORDS_PROXY_ENABLED = previousEnabled;
+    if (previousSecret === undefined) delete process.env.SAVED_RECORDS_HMAC_SECRET;
+    else process.env.SAVED_RECORDS_HMAC_SECRET = previousSecret;
+  }
+});
