@@ -175,6 +175,11 @@ function doPost(e) {
       ...rowData
     ]);
 
+    // Legacy callers do not provide a trusted owner identity.
+    // Preserve their historical shared visibility by marking the record ALL.
+    // Column K (position 11) is intentionally left untouched.
+    sheet.getRange(sheet.getLastRow(), 12).setValue('ALL');
+
     return ContentService
       .createTextOutput(JSON.stringify({
         success: true,
