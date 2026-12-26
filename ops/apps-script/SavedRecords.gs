@@ -220,7 +220,7 @@ function verifySavedRecordsEnvelope_(envelope) {
   if (!secret || String(secret).length < 32) {
     throw savedRecordsError_(503, 'Saved Records signing secret is not configured.');
   }
-  if (!/^\\d{13}$/.test(timestampText) || !isFinite(timestamp) ||
+  if (!/^\d{13}$/.test(timestampText) || !isFinite(timestamp) ||
       Math.abs(Date.now() - timestamp) > 5 * 60 * 1000) {
     throw savedRecordsError_(401, 'Saved Records request timestamp is invalid or expired.');
   }
@@ -232,7 +232,7 @@ function verifySavedRecordsEnvelope_(envelope) {
     throw savedRecordsError_(400, 'Saved Records request payload is invalid.');
   }
 
-  var signedText = timestampText + '\\n' + nonce + '\\n' + JSON.stringify(envelope.payload);
+  var signedText = timestampText + '\n' + nonce + '\n' + JSON.stringify(envelope.payload);
   var signatureBytes = Utilities.computeHmacSha256Signature(signedText, secret);
   var expected = signatureBytes.map(function(byte) {
     return ('0' + (byte & 255).toString(16)).slice(-2);
@@ -262,7 +262,7 @@ function savedRecordsActor_(actor) {
   var email = String(actor.email || '').trim().toLowerCase();
   var isAdmin = actor.isAdmin === true;
 
-  if (uid && (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))) {
+  if (uid && (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     throw savedRecordsError_(401, 'Signed-in Saved Records identity is invalid.');
   }
   if (!uid && (email || isAdmin)) {
