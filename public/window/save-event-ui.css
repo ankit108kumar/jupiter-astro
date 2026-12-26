@@ -189,3 +189,20 @@
   .ja-event-nav-row .tabs { flex-basis: 100%; }
   .ja-save-event-trigger { margin-left: auto; }
 }
+
+/* Events list trigger shares the Save event button system. */
+.ja-events-list-trigger { min-width: 126px; }
+.ja-events-list-popup { width: min(560px, calc(100vw - 28px)); }
+.ja-events-list-items { min-height: 150px; max-height: min(54vh, 420px); overflow: auto; }
+.ja-events-empty { min-height: 150px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; text-align:center; color:var(--muted); }
+.ja-events-empty > span { font-size:26px; color:var(--saffron); }
+.ja-events-empty strong { color:var(--ink); font-size:.9rem; }
+.ja-events-empty p { margin:0; font-size:.78rem; }
+.ja-events-list-row { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
+.ja-events-list-open { flex:1; min-width:0; border:0; background:transparent; color:var(--ink); text-align:left; font:600 .84rem var(--font-body,inherit); cursor:pointer; }
+.ja-events-list-open:hover { color:var(--saffron); }
+.ja-events-list-actions { display:flex; flex:0 0 auto; gap:6px; }
+.ja-events-list-actions button { padding:6px 10px; border:1px solid var(--line-strong); border-radius:7px; background:var(--surface); color:var(--ink); font:600 .72rem var(--font-body,inherit); cursor:pointer; }
+.ja-events-list-actions button:hover { border-color:var(--saffron); color:var(--saffron); }
+.ja-events-list-actions [data-ja-event-delete]:hover { border-color:var(--bad); color:var(--bad); }
+@media(max-width:700px){.ja-events-list-trigger{min-width:100px;padding:0 9px;font-size:.76rem}}
