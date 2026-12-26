@@ -30,7 +30,8 @@ Column L (position 12) is the ownership field. Column K is left untouched.
 - Administrators read and update every record, including other users' private records and shared/legacy records.
 - New records created by administrators are assigned `ALL`.
 - New records created by regular signed-in users are assigned their verified email.
-- Anonymous saves are assigned `ALL` and rate-limited by Apps Script cache (default: 5 saves per IP per 10 minutes; configurable with Script Properties).
+- New records created through the signed API are assigned `ALL` for administrators, the verified email for regular signed-in users, and `ALL` for anonymous users (anonymous saves are rate-limited by Apps Script cache; default: 5 saves per IP per 10 minutes; configurable with Script Properties).
+- Legacy unsigned saves remain compatible during migration and are explicitly assigned `ALL`, because those callers do not provide a trusted owner identity. Legacy updates continue to write B:J only and preserve Column L.
 - Updates write columns B:J only. The existing ID in A and owner in L are preserved.
 - Browser-supplied owner values are ignored. Apps Script derives ownership from the signed actor.
 
