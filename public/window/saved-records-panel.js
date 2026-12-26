@@ -16,7 +16,7 @@
   })[c]);
   const txt = value => String(value ?? "").trim();
   const tagsOf = record => (Array.isArray(record.tags) ? record.tags : txt(record.tags).split(/[;,|]/)).map(txt).filter(Boolean);
-  const authenticated = () => !!((window.firebaseAuth && window.firebaseAuth.currentUser) || window.jaAuthUser);
+  const authenticated = () => !!(window.firebaseAuth && window.firebaseAuth.currentUser);
   const typing = target => !!(target && target.closest && target.closest('input,textarea,select,[contenteditable="true"],[role="textbox"],.ql-editor'));
 
   function install() {
@@ -139,7 +139,7 @@
       <div class="sr-body">
         <div class="sr-searchwrap"><svg class="sr-searchicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><input class="sr-search" type="search" placeholder="Search name, place, tags or notes…" aria-label="Search saved records" autocomplete="off"></div>
         <section><div class="sr-label">Filter by tags</div><div class="sr-tags"><span class="sr-status">Loading tags…</span></div></section>
-        <section class="sr-results"><div class="sr-list"><div class="sr-status">Sign in to load saved records.</div></div></section>
+        <section class="sr-results"><div class="sr-list"><div class="sr-status">Loading shared records…</div></div></section>
       </div>
       `;
     document.body.appendChild(panel);
@@ -248,7 +248,7 @@
   }
   function filtered(){
     const q=txt(panel.querySelector(".sr-search").value).toLocaleLowerCase();
-    const source=(q||activeTags.size)?records:recentOpened;
+    const source=(q||activeTags.size||!authenticated())?records:recentOpened;
     return source.filter(r=>{
       const rt=tagsOf(r); if(activeTags.size&&![...activeTags].some(t=>rt.includes(t)))return false;
       return !q||[r.name,r.dob,r.tob,r.pob,r.tags,r.desc,r.notes,r.keywords].map(txt).join(" ").toLocaleLowerCase().includes(q);
@@ -296,7 +296,9 @@
       tz:pick("tz","timezone","timeZone","Timezone"),
       tags:Array.isArray(rawTags)?rawTags.map(value=>String(value).trim()).filter(Boolean):pick("tags","Tags","tag","Tag"),
       desc:pick("desc","description","Description","notes","Notes","remark","Remarks"),
-      keywords:pick("keywords","Keywords")
+      keywords:pick("keywords","Keywords"),
+      owner:pick("owner","Owner","ownerEmail","Owner Email")||"ALL",
+      canUpdate:row&&row.canUpdate===true
     };
   }
   function recentChartsStorageKey(){
@@ -330,7 +332,7 @@
     try{localStorage.setItem(SIDEBAR_STATE_KEY,value?"open":"closed");}catch(_){}
   }
   function restoreSidebarState(){
-    if(restoreStateAttempted||!authenticated())return;
+    if(restoreStateAttempted)return;
     restoreStateAttempted=true;
     try{
       if(localStorage.getItem(SIDEBAR_STATE_KEY)==="open")show();
@@ -338,16 +340,11 @@
   }
   async function load(){
     if(!panel)return;
-    const user=(window.firebaseAuth&&window.firebaseAuth.currentUser)||window.jaAuthUser;
-    if(!user)return;
     const seq=++requestNo;
     panel.querySelector(".sr-list").innerHTML='<div class="sr-status">Loading saved records…</div>';
     try{
-      // Reuse JupiterAstro's existing saved-profiles provider and cache.
-      // It reads ja_saved_profiles_cache first and the page's 15-minute
-      // automatic sync refreshes that same cache in the background.
       if(typeof window.fetchSavedProfiles!=="function"){
-        throw new Error("The existing saved-profiles cache is not available yet. Please reload the page.");
+        throw new Error("The Saved Records service is not available yet. Please reload the page.");
       }
       const profiles=await window.fetchSavedProfiles(false);
       if(seq!==requestNo)return;
@@ -360,7 +357,6 @@
     }
   }
   function show(){
-    if(!authenticated()){document.getElementById("accountOpenBtn")?.click();return;}
     restoreStateAttempted=true;
     install();restoreSidebarWidth();panel.hidden=false;panel.setAttribute("aria-hidden","false");document.body.classList.add("ja-saved-open");open=true;persistSidebarState(true);load();
   }
@@ -376,9 +372,19 @@
   },true);
   window.addEventListener("ja-auth-state-changed",event=>{
     const user=event.detail&&Object.prototype.hasOwnProperty.call(event.detail,"user")?event.detail.user:(window.firebaseAuth&&window.firebaseAuth.currentUser);
-    if(!user){restoreStateAttempted=false;requestNo++;records=[];recentOpened=[];activeTags.clear();expanded=null;hide(false);if(panel){renderTags();renderRecords();}return;}
+    requestNo++;
+    records=[];
+    activeTags.clear();
+    expanded=null;
+    if(!user){
+      restoreStateAttempted=false;
+      recentOpened=[];
+      if(panel){renderTags();if(open)load();else renderRecords();}
+      return;
+    }
     restoreRecentOpened();
-    if(panel&&open)renderRecords();
+    if(panel&&open)load();
+    else if(panel)renderRecords();
     restoreSidebarState();
   });
   function trackOpened(record){
