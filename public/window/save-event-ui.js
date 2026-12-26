@@ -5,6 +5,8 @@
   window.__JA_SAVE_EVENT_UI_INITIALIZED__ = true;
 
   var popup = null;
+  var listPopup = null;
+  var lastListTrigger = null;
   var lastTrigger = null;
   var authUser = null;
   var authResolved = false;
@@ -26,11 +28,11 @@
       authUser = user || null;
       authResolved = true;
     }
-    document.querySelectorAll("[data-ja-save-event]").forEach(function (button) {
+    document.querySelectorAll("[data-ja-save-event], [data-ja-events-list]").forEach(function (button) {
       button.hidden = !isAuthenticated() || isPrashnaContext(button);
       if (button.hidden) button.setAttribute("aria-expanded", "false");
     });
-    if (!isAuthenticated() && popup && !popup.hidden) closePopup();
+    if (!isAuthenticated()) { if (popup && !popup.hidden) closePopup(); if (listPopup && !listPopup.hidden) closeListPopup(); }
   }
 
   function ensurePopup() {
@@ -91,6 +93,63 @@
     return popup;
   }
 
+
+  function ensureListPopup() {
+    if (listPopup && listPopup.isConnected) return listPopup;
+    listPopup = document.createElement("section");
+    listPopup.className = "ja-event-popup ja-events-list-popup";
+    listPopup.id = "ja-events-list-popup";
+    listPopup.hidden = true;
+    listPopup.setAttribute("role", "dialog");
+    listPopup.setAttribute("aria-modal", "false");
+    listPopup.setAttribute("aria-labelledby", "ja-events-list-title");
+    listPopup.innerHTML = [
+      '<header class="ja-event-popup-head" data-ja-event-list-drag-handle>',
+        '<div class="ja-event-popup-heading"><h3 id="ja-events-list-title">Events list</h3>',
+        '<p>Saved calculation events</p></div>',
+        '<button type="button" class="ja-event-popup-close" data-ja-event-list-close aria-label="Close">×</button>',
+      '</header>',
+      '<div class="ja-event-popup-body">',
+        '<div class="ja-events-list-items" data-ja-events-list-items>',
+          '<div class="ja-events-empty"><span aria-hidden="true">◷</span><strong>No events saved yet</strong>',
+          '<p>Event storage is not connected in this UI-only phase.</p></div>',
+        '</div>',
+        '<div class="ja-event-popup-foot"><small>UI preview only · Event storage is not connected.</small>',
+        '<button type="button" class="ja-event-popup-done" data-ja-event-list-close>Close</button></div>',
+      '</div>',
+      '<template data-ja-event-row-template><div class="ja-events-list-row">',
+        '<button type="button" class="ja-events-list-open" data-ja-event-open></button>',
+        '<div class="ja-events-list-actions"><button type="button" data-ja-event-edit>Edit</button>',
+        '<button type="button" data-ja-event-delete>Delete</button></div>',
+      '</div></template>'
+    ].join("");
+    document.body.appendChild(listPopup);
+    listPopup.addEventListener("click", function(event) {
+      if (event.target.closest("[data-ja-event-list-close]")) closeListPopup();
+      // Row actions are intentionally visual-only until event storage is implemented.
+    });
+    bindDragging(listPopup, "[data-ja-event-list-drag-handle]");
+    return listPopup;
+  }
+
+  function openListPopup(trigger) {
+    var el = ensureListPopup();
+    lastListTrigger = trigger;
+    el.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    el.style.left = "50%"; el.style.top = "50%"; el.style.transform = "translate(-50%, -50%)";
+  }
+
+  function closeListPopup() {
+    if (!listPopup || listPopup.hidden) return;
+    listPopup.hidden = true;
+    if (lastListTrigger && lastListTrigger.isConnected) {
+      lastListTrigger.setAttribute("aria-expanded", "false");
+      lastListTrigger.focus({ preventScroll: true });
+    }
+    lastListTrigger = null;
+  }
+
   function formatTimestamp(value) {
     var ms = Number(value);
     if (!Number.isFinite(ms) || ms <= 0) return "";
@@ -127,8 +186,8 @@
     lastTrigger = null;
   }
 
-  function bindDragging(panel) {
-    var handle = panel.querySelector("[data-ja-event-drag-handle]");
+  function bindDragging(panel, handleSelector) {
+    var handle = panel.querySelector(handleSelector || "[data-ja-event-drag-handle]");
     var drag = null;
     handle.addEventListener("pointerdown", function (event) {
       if (event.target.closest("button")) return;
@@ -156,6 +215,8 @@
   }
 
   document.addEventListener("click", function (event) {
+    var listTrigger = event.target.closest("[data-ja-events-list]");
+    if (listTrigger) { event.preventDefault(); if (!isAuthenticated()) { document.getElementById("accountOpenBtn")?.click(); return; } if (isPrashnaContext(listTrigger)) return; openListPopup(listTrigger); return; }
     var trigger = event.target.closest("[data-ja-save-event]");
     if (!trigger) return;
     event.preventDefault();
@@ -180,17 +241,19 @@
   window.addEventListener("ja-auth-state-changed", function (event) {
     var user = event && event.detail && Object.prototype.hasOwnProperty.call(event.detail, "user")
       ? event.detail.user : null;
-    if (!user) closePopup();
+    if (!user) { closePopup(); closeListPopup(); }
     syncButtonVisibility(user);
   });
 
   document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && listPopup && !listPopup.hidden) { event.preventDefault(); closeListPopup(); return; }
     if (event.key === "Escape" && popup && !popup.hidden) {
       event.preventDefault();
       closePopup();
     }
   });
   window.addEventListener("resize", function () {
+    if (listPopup && !listPopup.hidden) { var lr = listPopup.getBoundingClientRect(); listPopup.style.left = Math.max(8, Math.min(lr.left, window.innerWidth - lr.width - 8)) + "px"; listPopup.style.top = Math.max(8, Math.min(lr.top, window.innerHeight - lr.height - 8)) + "px"; listPopup.style.transform = "none"; }
     if (!popup || popup.hidden) return;
     var rect = popup.getBoundingClientRect();
     var left = Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8));
