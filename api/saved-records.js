@@ -24,8 +24,30 @@ function pick(row, keys) {
   return "";
 }
 
+function readOwnerField(row) {
+  if (Array.isArray(row)) {
+    if (row.length <= 11) {
+      const error = new Error("Saved Records service omitted the Column L ownership value.");
+      error.statusCode = 502;
+      throw error;
+    }
+    return row[11];
+  }
+  if (!row || typeof row !== "object") {
+    const error = new Error("Saved Records service returned an invalid record.");
+    error.statusCode = 502;
+    throw error;
+  }
+  for (const key of ["owner", "Owner", "ownerEmail", "Owner Email"]) {
+    if (Object.prototype.hasOwnProperty.call(row, key) && row[key] !== undefined && row[key] !== null) return row[key];
+  }
+  const error = new Error("Saved Records service omitted the ownership field; refusing to expose this record.");
+  error.statusCode = 502;
+  throw error;
+}
+
 function normalizeRecord(row, actor) {
-  const owner = normalizeOwner(pick(row, ["owner", "Owner", "ownerEmail", "Owner Email"]) || row?.[11]);
+  const owner = normalizeOwner(readOwnerField(row));
   return {
     id: pick(row, ["id", "ID", "profileId", "Profile ID"]) || "",
     name: pick(row, ["name", "Name", "profileName", "Profile Name"]),
@@ -56,9 +78,15 @@ async function getOptionalActor(req) {
   return { uid: String(user.uid || ""), email, isAdmin: isAdminEmail(email) };
 }
 
-function cleanField(value, maxLength) {
+function cleanField(value, maxLength, fieldName) {
   if (value === undefined || value === null) return "";
-  return String(value).trim().slice(0, maxLength);
+  const text = String(value).trim();
+  if (text.length > maxLength) {
+    const error = new Error(fieldName + " exceeds the maximum length of " + maxLength + " characters.");
+    error.statusCode = 400;
+    throw error;
+  }
+  return text;
 }
 
 function normalizeWriteInput(body) {
@@ -69,15 +97,15 @@ function normalizeWriteInput(body) {
     throw error;
   }
   const record = {
-    name: cleanField(body.name, 250),
-    dob: cleanField(body.dob, 40),
-    tob: cleanField(body.tob, 40),
-    pob: cleanField(body.pob, 300),
-    lat: cleanField(body.lat, 50),
-    lon: cleanField(body.lon, 50),
-    tz: cleanField(body.tz, 100),
-    tags: cleanField(body.tags, 2000),
-    desc: cleanField(body.desc, 50000)
+    name: cleanField(body.name, 250, "Name"),
+    dob: cleanField(body.dob, 40, "Date of birth"),
+    tob: cleanField(body.tob, 40, "Time of birth"),
+    pob: cleanField(body.pob, 300, "Place of birth"),
+    lat: cleanField(body.lat, 50, "Latitude"),
+    lon: cleanField(body.lon, 50, "Longitude"),
+    tz: cleanField(body.tz, 100, "Timezone"),
+    tags: cleanField(body.tags, 2000, "Tags"),
+    desc: cleanField(body.desc, 50000, "Description")
   };
   if (!record.name) {
     const error = new Error("A name is required to save a Kundali record.");
@@ -85,7 +113,7 @@ function normalizeWriteInput(body) {
     throw error;
   }
   if (action === "update") {
-    record.id = cleanField(body.id, 80);
+    record.id = cleanField(body.id, 80, "Record ID");
     if (!record.id) {
       const error = new Error("A saved record ID is required for updates.");
       error.statusCode = 400;
@@ -96,12 +124,18 @@ function normalizeWriteInput(body) {
 }
 
 function getClientIp(req) {
-  const forwarded = String(req.headers && req.headers["x-forwarded-for"] || "").split(",")[0].trim();
-  return (forwarded || String(req.headers && req.headers["x-real-ip"] || "")).slice(0, 80);
+  // Vercel overwrites x-real-ip at the edge. Do not trust client-controlled
+  // x-forwarded-for values for abuse controls.
+  return String(req.headers && req.headers["x-real-ip"] || "").trim().slice(0, 80);
 }
 
 
 async function callAppsScript(payload) {
+  if (String(process.env.SAVED_RECORDS_PROXY_ENABLED || "").toLowerCase() !== "true") {
+    const error = new Error("Saved Records integration is disabled until the matching Apps Script handler is installed.");
+    error.statusCode = 503;
+    throw error;
+  }
   const secret = String(process.env.SAVED_RECORDS_HMAC_SECRET || "");
   if (secret.length < 32) {
     const error = new Error("Saved Records server integration is not configured.");
@@ -186,6 +220,24 @@ async function handlePost(req, res, actor) {
     error.statusCode = 401;
     throw error;
   }
+  if (action === "update") {
+    const listing = await callAppsScript({
+      operation: "list",
+      actor,
+      ip: "",
+    });
+    if (!Array.isArray(listing.records)) {
+      const error = new Error("Saved Records service returned an unexpected ownership listing.");
+      error.statusCode = 502;
+      throw error;
+    }
+    const existing = listing.records.map(row => normalizeRecord(row, actor)).find(row => row.id === record.id);
+    if (!existing || !canUpdateSavedRecord(existing.owner, actor)) {
+      const error = new Error("You are not permitted to update this saved record.");
+      error.statusCode = 403;
+      throw error;
+    }
+  }
   const result = await callAppsScript({
     operation: action,
     actor,
@@ -193,11 +245,17 @@ async function handlePost(req, res, actor) {
     record
   });
   const saved = result.record ? normalizeRecord(result.record, actor) : null;
+  const savedId = result.id || (saved && saved.id) || "";
+  if (action === "save" && (!saved || !savedId || saved.id !== savedId)) {
+    const error = new Error("Saved Records service must return the complete saved record, including its ID and explicit owner.");
+    error.statusCode = 502;
+    throw error;
+  }
   return res.status(action === "save" ? 201 : 200).json({
     success: true,
     action,
     record: saved,
-    id: result.id || (saved && saved.id) || ""
+    id: savedId
   });
 }
 
@@ -220,4 +278,4 @@ module.exports = async function handler(req, res) {
   }
 };
 
-module.exports._test = { normalizeRecord, normalizeWriteInput, getOptionalActor };
+module.exports._test = { normalizeRecord, normalizeWriteInput, getOptionalActor, readOwnerField, getClientIp };
