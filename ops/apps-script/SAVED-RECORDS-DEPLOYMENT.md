@@ -45,9 +45,13 @@ Column L is `Owner / Access`.
 1. Keep the existing same-origin `/api/saved-records` endpoint as the website's server-side bridge to the existing Apps Script Web App.
 2. Reuse the existing server authentication/authorization path; do not introduce a new login system or change login eligibility.
 3. Keep the single administrator list in `lib/admin-access.js`, shared with Knowledge Studio.
-4. Apply ownership filtering and update authorization in the Saved Records server path.
-5. Update only the existing Saved Records workspace callers needed to use the endpoint; preserve the existing panel UI, local recent-chart history, cache behaviour, and 15-minute refresh unless a specific required compatibility fix is demonstrated.
-6. Keep tests focused on the locked ownership matrix and API integration. Do not refactor unrelated files.
+4. Apply ownership filtering and update authorization in the Saved Records server path, while retaining authoritative ownership checks in Apps Script.
+5. Keep `SAVED_RECORDS_PROXY_ENABLED` unset or false by default. The API must return HTTP 503 without contacting Apps Script until the matching Step 2 handler has been installed and explicitly enabled.
+6. Require every returned record to contain an explicit ownership field (including an explicit blank value for legacy shared rows). Missing ownership metadata is a protocol error and must fail closed; it must never be silently interpreted as shared.
+7. Require a successful save response to include the complete saved record, its permanent ID, and explicit owner metadata so the workspace can correctly calculate update permission.
+8. Update only the existing Saved Records workspace callers needed to use the endpoint; preserve the existing panel UI, local recent-chart history, cache behaviour, and 15-minute refresh unless a specific required compatibility fix is demonstrated.
+9. Reject over-length fields with a validation error; never silently truncate user data. For IP metadata, use only the hosting platform's trusted `x-real-ip` value, not client-supplied `x-forwarded-for`.
+10. Keep tests focused on the locked ownership matrix, fail-closed protocol behaviour, proxy gate, and API integration. Do not refactor unrelated files.
 
 ## Minimal changes to the existing Google Sheets Apps Script
 
@@ -60,15 +64,19 @@ After reviewing the currently deployed source against the user-supplied source s
 5. Add the minimal save/update operations:
    - save: assign `ALL` to anonymous/admin-created records and the verified email to regular authenticated users;
    - update: permit administrators or the existing owner only, write B:J, and preserve A and L.
-6. Treat blank Column L as `ALL`; never overwrite Column K.
-7. Preserve `verifyEmail`, `verifyAuthorizedEmail_`, `logEvent`, autocomplete, existing ID generation, and legacy callers. Do not disable existing routes or introduce cutover flags until separately reviewed and explicitly approved.
+6. Treat blank Column L as `ALL`; never overwrite Column K. Return that ownership value explicitly for every record (for example, `owner: ""` for a blank legacy cell).
+7. For list responses, return `{ success: true, records: [...] }`, with each record carrying an explicit `owner` property. A missing property is not equivalent to a blank cell.
+8. For save responses, return `{ success: true, id: "...", record: { ...complete saved record..., owner: "..." } }`. The returned record ID must equal the top-level ID.
+9. For update responses, return success only after verifying the stored owner and preserve both Column A (ID) and Column L (owner).
+10. Preserve `verifyEmail`, `verifyAuthorizedEmail_`, `logEvent`, autocomplete, existing ID generation, and legacy callers. Do not disable existing routes or introduce cutover flags until separately reviewed and explicitly approved.
 
 ## Verification before any deployment
 
 - Compare the current deployed Apps Script with the supplied original source; identify any live-only differences before preparing a patch.
 - Test anonymous, two distinct regular users, and each configured administrator.
 - Verify shared/blank visibility, private ownership isolation, owner-only updates, administrator access, and save ownership assignment.
-- Verify IDs, columns A:J, Column K, Column L preservation, `.authorized`, `.logs`, autocomplete, `verifyEmail`, and legacy save/update callers.
+- Verify IDs, columns A:J, Column K, Column L preservation, explicit owner metadata (including blank legacy ownership), the exact list/save response contract, `.authorized`, `.logs`, autocomplete, `verifyEmail`, and legacy save/update callers.
+- Keep `SAVED_RECORDS_PROXY_ENABLED` disabled until the Apps Script handler and repository API contract have been tested together. Enabling it is a separate, explicit rollout step.
 - Run repository tests and inspect the exact diff for unrelated changes.
 - Obtain explicit approval before changing the live Apps Script, Script Properties, Google Sheet, or deploying either side.
 
