@@ -7885,8 +7885,8 @@ document.getElementById(`${prefix}-lkMonthlyDuration`).textContent =
 
  /* ================= AUTOCOMPLETE BINDER ================= */
 /* ================= GOOGLE SHEETS 2-WAY BINDING ================= */
-// Set your Web App URL here so both Fetch and Save can use it
-const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbx02wG3xKMKegEYNYMI-pQbmXhnPiielVJbYtPIXs0waU7150qys4Y1psaulXX1U4qx/exec";
+// Saved Records now use the same-origin API; Apps Script credentials stay server-side.
+const SAVED_RECORDS_API_URL = "/api/saved-records";
 
 // --- DATE TRANSLATORS ---
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -7921,52 +7921,152 @@ function formatForForm(dobString) {
 }
 
 
-// Persistent cache in browser localStorage (persists until browser data is cleared)
-const PROFILES_STORAGE_KEY = 'ja_saved_profiles_cache';
+// Identity-scoped cache: public shared records and each Firebase UID stay separate.
+const LEGACY_PROFILES_STORAGE_KEY = 'ja_saved_profiles_cache';
 let savedProfilesCache = null;
+let savedProfilesCacheIdentity = '';
+let savedProfilesRequestSeq = 0;
+
+function getSavedRecordsUser() {
+  return window.firebaseAuth && window.firebaseAuth.currentUser
+    ? window.firebaseAuth.currentUser
+    : null;
+}
+
+function getSavedRecordsIdentity() {
+  const user = getSavedRecordsUser();
+  return user ? 'user:' + String(user.uid || user.email || 'unknown') : 'public';
+}
+
+function getSavedRecordsCacheKey(identity) {
+  return 'ja_saved_profiles_cache:' + (identity === 'public'
+    ? 'public'
+    : 'user:' + encodeURIComponent(identity.slice(5)));
+}
+
+function invalidateSavedProfilesCache() {
+  const identity = getSavedRecordsIdentity();
+  try { localStorage.removeItem(getSavedRecordsCacheKey(identity)); } catch (_) {}
+  savedProfilesCache = null;
+  savedProfilesCacheIdentity = '';
+  savedProfilesRequestSeq++;
+}
+
+async function savedRecordsApiRequest(method, body) {
+  const user = getSavedRecordsUser();
+  const identity = getSavedRecordsIdentity();
+  const headers = { Accept: 'application/json' };
+  if (user) {
+    if (typeof user.getIdToken !== 'function') {
+      throw new Error('Your login session is not ready. Please try again.');
+    }
+    headers.Authorization = 'Bearer ' + await user.getIdToken();
+  }
+  if (identity !== getSavedRecordsIdentity()) {
+    throw new Error('Your account changed. Please retry the Saved Records action.');
+  }
+  const options = { method, headers, cache: 'no-store' };
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch(SAVED_RECORDS_API_URL, options);
+  const data = await response.json().catch(() => ({}));
+  if (identity !== getSavedRecordsIdentity()) {
+    throw new Error('Your account changed. The previous account response was discarded.');
+  }
+  if (!response.ok || data.success !== true) {
+    const error = new Error(data.error || 'Unable to access Saved Records.');
+    error.statusCode = response.status;
+    throw error;
+  }
+  return data;
+}
 
 async function fetchSavedProfiles(forceRefresh = false) {
+  const identity = getSavedRecordsIdentity();
+  const cacheKey = getSavedRecordsCacheKey(identity);
   if (!forceRefresh) {
-    if (savedProfilesCache !== null) return savedProfilesCache;
+    if (savedProfilesCacheIdentity === identity && Array.isArray(savedProfilesCache)) {
+      return savedProfilesCache;
+    }
     try {
-      const stored = localStorage.getItem(PROFILES_STORAGE_KEY);
+      const stored = localStorage.getItem(cacheKey);
       if (stored) {
-        savedProfilesCache = JSON.parse(stored);
-        return savedProfilesCache;
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          savedProfilesCache = parsed;
+          savedProfilesCacheIdentity = identity;
+          return parsed;
+        }
       }
-    } catch (e) {
-      console.warn("Could not read localStorage cache:", e);
+    } catch (error) {
+      console.warn('Could not read identity-scoped Saved Records cache:', error);
     }
   }
 
+  const requestSeq = ++savedProfilesRequestSeq;
   try {
-    const response = await fetch(WEB_APP_URL + (forceRefresh ? '?_=' + Date.now() : ''));
-    const data = await response.json();
-
-if (typeof data.unknownCount === "number") {
-  unknownQuestionCount = data.unknownCount;
-}
-	
-    if (Array.isArray(data)) {
-      savedProfilesCache = data;
-      try {
-        localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(data));
-      } catch (e) {
-        console.warn("Could not save to localStorage:", e);
-      }
+    const data = await savedRecordsApiRequest('GET');
+    if (requestSeq !== savedProfilesRequestSeq || identity !== getSavedRecordsIdentity()) return [];
+    const records = Array.isArray(data.records) ? data.records : [];
+    savedProfilesCache = records;
+    savedProfilesCacheIdentity = identity;
+    try { localStorage.setItem(cacheKey, JSON.stringify(records)); } catch (_) {}
+    return records;
+  } catch (error) {
+    if (requestSeq !== savedProfilesRequestSeq || identity !== getSavedRecordsIdentity()) return [];
+    if (error.statusCode === 401 || error.statusCode === 403) {
+      try { localStorage.removeItem(cacheKey); } catch (_) {}
+      savedProfilesCache = null;
+      savedProfilesCacheIdentity = '';
+      throw error;
     }
-    return savedProfilesCache || [];
-  } catch (err) {
-    console.error("Failed to fetch profiles:", err);
-    return savedProfilesCache || [];
+    // A stale cache may be used only for the same identity and only for
+    // transient failures; it is never a cross-account fallback.
+    if (savedProfilesCacheIdentity === identity && Array.isArray(savedProfilesCache)) {
+      console.warn('Saved Records refresh failed; using same-account cache:', error);
+      return savedProfilesCache;
+    }
+    console.error('Failed to fetch Saved Records:', error);
+    throw error;
   }
 }
 
+async function saveSavedProfileRecord(payload) {
+  const result = await savedRecordsApiRequest('POST', { ...payload, action: 'save' });
+  invalidateSavedProfilesCache();
+  return result;
+}
+
+async function updateSavedProfileRecord(payload) {
+  const result = await savedRecordsApiRequest('POST', { ...payload, action: 'update' });
+  invalidateSavedProfilesCache();
+  return result;
+}
 
 // ================= AUTOMATIC GOOGLE SHEETS SYNC =================
 
 const PROFILE_SYNC_INTERVAL = 15 * 60 * 1000;
 let lastProfileSync = 0;
+
+// Remove the pre-ownership global cache. It may contain another account's records.
+try { localStorage.removeItem(LEGACY_PROFILES_STORAGE_KEY); } catch (_) {}
+
+// A Firebase identity transition invalidates all in-flight responses and
+// reloads the records under the newly active identity.
+window.addEventListener('ja-auth-state-changed', () => {
+  savedProfilesRequestSeq++;
+  savedProfilesCache = null;
+  savedProfilesCacheIdentity = '';
+  try { localStorage.removeItem(LEGACY_PROFILES_STORAGE_KEY); } catch (_) {}
+  fetchSavedProfiles(true).then(() => {
+    lastProfileSync = Date.now();
+    if (window.JASavedRecordsPanel && window.JASavedRecordsPanel.isOpen()) {
+      window.JASavedRecordsPanel.refresh();
+    }
+  }).catch(error => console.warn('Saved Records identity refresh:', error));
+});
 
 // Refresh immediately when the webpage opens
 fetchSavedProfiles(true).then(() => {
@@ -7995,40 +8095,6 @@ document.addEventListener('visibilitychange', () => {
 });
 
 
-async function findSavedProfileAfterSave(payload, attempts = 10) {
-  for (let i = 0; i < attempts; i++) {
-    try {
-      const response = await fetch(
-        WEB_APP_URL + '?_=' + Date.now(),
-        { cache: 'no-store' }
-      );
-
-      const profiles = await response.json();
-
-      if (Array.isArray(profiles)) {
-        // Match the fields used in the just-submitted record.
-        // The last matching row is the newest one returned.
-        const matches = profiles.filter(p =>
-          String(p.name || '').trim() === String(payload.name || '').trim() &&
-          String(p.dob || '').trim() === String(payload.dob || '').trim() &&
-          String(p.tob || '').trim() === String(payload.tob || '').trim() &&
-          String(p.pob || '').trim() === String(payload.pob || '').trim()
-        );
-
-        const profile = matches[matches.length - 1];
-
-        if (profile && profile.id) return profile;
-      }
-    } catch (error) {
-      console.warn('Waiting for saved profile:', error);
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 500));
-  }
-
-  return null;
-}
-
 function populateResearchChartForm(form, p, selectedTagsSet) {
   if (!form || !p) return false;
   const chartSection = form.closest('.research-chart');
@@ -8047,6 +8113,14 @@ function populateResearchChartForm(form, p, selectedTagsSet) {
       saveBtn.style.opacity = savedProfileId ? '0.4' : '1';
       saveBtn.style.cursor = savedProfileId ? 'not-allowed' : 'pointer';
       saveBtn.dataset.savedProfile = savedProfileId ? 'true' : 'false';
+    }
+    chartSection.dataset.chartCanUpdate = p.canUpdate === true ? 'true' : 'false';
+    const updateBtn = chartSection.querySelector('[id^="updateBtn"]');
+    if (updateBtn) {
+      updateBtn.disabled = true;
+      updateBtn.style.opacity = '0.4';
+      updateBtn.style.pointerEvents = 'none';
+      updateBtn.style.cursor = 'not-allowed';
     }
   }
 
@@ -8919,53 +8993,38 @@ if (!confirmed) return;
     saveBtn.textContent = 'Saving...';
     saveBtn.disabled = true;
 
-    // 1. Send data to Google Sheets immediately & invalidate cache
-    fetch(WEB_APP_URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      body: JSON.stringify(payload)
-    }).then(() => {
-      // Invalidate cache so fresh records are synced
-      localStorage.removeItem(PROFILES_STORAGE_KEY);
-      savedProfilesCache = null;
-    }).catch(err => console.warn('Background save note:', err));
-
-    // 2. Fade generate button
     genBtn.style.transition = 'opacity 0.4s ease';
     genBtn.style.opacity = '0.3';
     genBtn.disabled = true;
     genBtn.style.cursor = 'not-allowed';
 
-    saveBtn.textContent = 'Linking ID...';
-
-    // 3. Fetch the unique ID and display it beside the Name on the left
     try {
-      const matchedProfile = await findSavedProfileAfterSave(payload);
+      const result = await saveSavedProfileRecord(payload);
+      const savedRecord = result.record || { id: result.id };
+      if (!savedRecord.id) throw new Error('The save completed without returning a record ID.');
 
-      if (matchedProfile && matchedProfile.id) {
-        sec.dataset.chartId = matchedProfile.id;
-        saveBtn.textContent = 'Saved ✓'; // Keep button clean
-
-        // Display the Unique ID right beside the Name in the header
-        const resultContainer = document.getElementById(`rcResult${n}`);
-        if (resultContainer) {
-          const h2El = resultContainer.querySelector('.who h2');
-          if (h2El) {
-            // Check if ID element already exists, update it or insert it
-            let idEl = h2El.querySelector('.native-record-id');
-            if (idEl) {
-              idEl.textContent = `(${matchedProfile.id})`;
-            } else {
-              h2El.insertAdjacentHTML('beforeend', ` <i class="native-record-id" style="font-size:0.40em; color:var(--muted); font-weight:300; margin-left: 8px;">(${matchedProfile.id})</i>`);
-            }
-          }
-        }
-      } else {
-        saveBtn.textContent = 'Saved ✓';
-      }
-    } catch (error) {
-      console.warn('Could not auto-link unique ID immediately:', error);
+      sec.dataset.chartId = savedRecord.id;
+      sec.dataset.chartCanUpdate = savedRecord.canUpdate === true ? 'true' : 'false';
       saveBtn.textContent = 'Saved ✓';
+
+      const resultContainer = document.getElementById(`rcResult${n}`);
+      if (resultContainer) {
+        const h2El = resultContainer.querySelector('.who h2');
+        if (h2El) {
+          let idEl = h2El.querySelector('.native-record-id');
+          if (idEl) idEl.textContent = `(${savedRecord.id})`;
+          else h2El.insertAdjacentHTML('beforeend', ` <i class="native-record-id" style="font-size:0.40em; color:var(--muted); font-weight:300; margin-left: 8px;">(${savedRecord.id})</i>`);
+        }
+      }
+      fetchSavedProfiles(true).catch(error => console.warn('Saved record refresh:', error));
+    } catch (error) {
+      console.error('Saved Kundali record failed:', error);
+      saveBtn.textContent = 'Save failed';
+      saveBtn.disabled = false;
+      genBtn.disabled = false;
+      genBtn.style.opacity = '1';
+      genBtn.style.cursor = 'pointer';
+      alert(error.message || 'Unable to save this Kundali record.');
     }
   });
 
@@ -9015,21 +9074,17 @@ if (updateBtn) {
 
     if (!confirmed) return;
 
-    // Continue with existing update operation
+    if (currentProfile.canUpdate !== true) {
+      alert('This record is shared or belongs to another account. You can view it but cannot update it.');
+      return;
+    }
+
     updateBtn.disabled = true;
     updateBtn.textContent = 'Updating...';
-
-    fetch(WEB_APP_URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      body: JSON.stringify(payload)
-    }).then(() => {
-
-      localStorage.removeItem(PROFILES_STORAGE_KEY);
-      savedProfilesCache = null;
-
+    try {
+      await updateSavedProfileRecord(payload);
       updateBtn.textContent = 'Updated ✓';
-
+      fetchSavedProfiles(true).catch(error => console.warn('Saved record refresh:', error));
       setTimeout(() => {
         updateBtn.textContent = 'Update';
         updateBtn.disabled = true;
@@ -9037,12 +9092,12 @@ if (updateBtn) {
         updateBtn.style.pointerEvents = 'none';
         updateBtn.style.cursor = 'not-allowed';
       }, 2000);
-
-    }).catch(err => {
-      console.warn('Update failed:', err);
-      updateBtn.textContent = 'Error';
+    } catch (error) {
+      console.warn('Update failed:', error);
+      updateBtn.textContent = 'Update failed';
       updateBtn.disabled = false;
-    });
+      alert(error.message || 'Unable to update this record.');
+    }
   });
 }
 
@@ -9115,10 +9170,11 @@ function markProfileAsEdited() {
       saveB.textContent = 'Already saved ✓';
     }
     if (updateB) {
-      updateB.disabled = false;
-      updateB.style.opacity = '1';
-      updateB.style.pointerEvents = 'auto';
-      updateB.style.cursor = 'pointer';
+      const canUpdate = sec.dataset.chartCanUpdate === 'true';
+      updateB.disabled = !canUpdate;
+      updateB.style.opacity = canUpdate ? '1' : '0.4';
+      updateB.style.pointerEvents = canUpdate ? 'auto' : 'none';
+      updateB.style.cursor = canUpdate ? 'pointer' : 'not-allowed';
     }
   } else {
     // Unsaved chart: require regeneration before saving

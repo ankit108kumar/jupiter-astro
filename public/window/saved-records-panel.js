@@ -16,7 +16,8 @@
   })[c]);
   const txt = value => String(value ?? "").trim();
   const tagsOf = record => (Array.isArray(record.tags) ? record.tags : txt(record.tags).split(/[;,|]/)).map(txt).filter(Boolean);
-  const authenticated = () => !!((window.firebaseAuth && window.firebaseAuth.currentUser) || window.jaAuthUser);
+  const getFirebaseUser = () => window.firebaseAuth && window.firebaseAuth.currentUser ? window.firebaseAuth.currentUser : null;
+  const authenticated = () => !!getFirebaseUser();
   const typing = target => !!(target && target.closest && target.closest('input,textarea,select,[contenteditable="true"],[role="textbox"],.ql-editor'));
 
   function install() {
@@ -300,7 +301,7 @@
     };
   }
   function recentChartsStorageKey(){
-    const user=(window.firebaseAuth&&window.firebaseAuth.currentUser)||window.jaAuthUser;
+    const user=getFirebaseUser();
     const identity=user&&(user.uid||user.email);
     return identity?RECENT_CHARTS_KEY+":"+encodeURIComponent(String(identity)):null;
   }
