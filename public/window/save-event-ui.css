@@ -95,10 +95,10 @@
   width: 30px;
   height: 30px;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
   background: var(--surface-alt);
-  color: var(--muted);
+  color: var(--bad);
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
@@ -164,20 +164,6 @@
 .ja-event-popup-foot small {
   color: var(--muted);
   font-size: .7rem;
-}
-.ja-event-popup-done {
-  min-width: 76px;
-  padding: 8px 15px;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink);
-  font: 650 .82rem var(--font-body, inherit);
-  cursor: pointer;
-}
-.ja-event-popup-done:hover {
-  border-color: var(--saffron);
-  color: var(--saffron);
 }
 @media (max-width: 700px) {
   .ja-event-nav-row { align-items: stretch; gap: 8px; }
